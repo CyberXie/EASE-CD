@@ -1,4 +1,4 @@
-# SESR-CD: Semantic Evidence Enhancement and Structural Reasoning for Cognitive Diagnosis
+# EASE-CD: Evidence-Adaptive Semantic Enhancement for Cognitive Diagnosis
 
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
 [![PyTorch 1.12](https://img.shields.io/badge/PyTorch-1.12-ee4c2c.svg)](https://pytorch.org/)
@@ -6,7 +6,7 @@
 
 ## Overview
 
-SESR-CD is a cognitive diagnosis framework that combines graph-based structural
+EASE-CD is a cognitive diagnosis framework that combines graph-based structural
 reasoning with large-language-model semantic diagnosis. It builds semantic ID
 cards for students and exercises, retrieves useful graph evidence, and fuses the
 LLM prediction with the structural model prediction.
@@ -17,7 +17,7 @@ training interactions per student, making cold-start and low-interaction
 behavior directly observable.
 
 <p align="center">
-  <img src="assets/model.png" alt="SESR-CD framework" width="95%">
+  <img src="assets/model.png" alt="EASE-CD framework" width="95%">
 </p>
 
 ## Key Features
@@ -39,9 +39,9 @@ behavior directly observable.
 - **Sparse-group evaluation:** reports AUC, RMSE, and ACC for students grouped by
   their number of training interactions.
 
-## SESR-CD Framework
+## EASE-CD Framework
 
-SESR-CD contains four coordinated components.
+EASE-CD contains four coordinated components.
 
 ### 1. Structural Reasoning Module
 
@@ -52,7 +52,7 @@ are fused with the graph representations to produce the structural prediction
 
 ### 2. Semantic Evidence Enhancement Module
 
-For each student-exercise pair, SESR-CD constructs:
+For each student-exercise pair, EASE-CD constructs:
 
 - a **Student ID Card** containing the student profile and retrieved graph
   evidence;
@@ -64,7 +64,7 @@ The two ID cards are sent to `glm-4-flash`, which returns the LLM diagnosis
 
 ### 3. Adaptive Evidence Feedback
 
-SESR-CD maintains learnable neighbor-selection probabilities. Evidence that
+EASE-CD maintains learnable neighbor-selection probabilities. Evidence that
 supports an accurate diagnosis receives a positive reward, while misleading
 evidence receives a negative reward. Policy and entropy terms optimize the
 retrieval behavior while preserving exploration.
@@ -143,7 +143,7 @@ driver when the pinned PyTorch build is not suitable.
 
 ## LLM Configuration
 
-SESR-CD calls the official ZhipuAI API. Store API keys in environment
+EASE-CD calls the official ZhipuAI API. Store API keys in environment
 variables; do not write keys into source files.
 
 One key:
