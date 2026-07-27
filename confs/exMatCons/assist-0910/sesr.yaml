@@ -1,0 +1,67 @@
+dataset: "assist-0910"
+traintmp_cfg_dict:
+  cls: "SESRInterTrainTmp"
+  device: "cuda:0"
+  seed: 2024
+  epoch_num: 25
+  batch_size: 1024
+  eval_batch_size: 512
+  num_workers: 0
+  optim: "adam"
+  lr: 0.0001
+#  lr: 0.00001
+  eps: 1.0e-8
+  weight_decay: 0.0
+  ignore_bc_metrics:
+    - auc
+    - rmse
+    - acc
+  ignore_cd_metrics:
+    - doa_all
+    - doa_train_val
+    - doa_test
+  num_stop_rounds: 2
+  early_stop_metrics:
+    - - auc
+      - max
+  best_epoch_metric: "auc"
+  unsave_best_epoch_pth: true
+  # Print evaluation metrics to the console without creating result.json.
+  save_result_json: false
+  # Test-set metrics grouped by the student's TRAIN-set interaction count.
+  # Every interval is left-closed and right-open: [lower, upper).
+  group_by_student_interactions: true
+  student_interaction_bins:
+    - [0, 5]
+    - [5, 10]
+    - [10, 15]
+    - [15, 20]
+datatmp_cfg_dict:
+  cls: "SESRInterDataTmp"
+  is_dataset_divided: true
+  seperator: ","
+
+model_cfg_dict:
+  cls: "SESR"
+  param_init_type: "xavier_normal"
+  emb_dim: 128
+  dnn_units:
+    - 256
+    - 128
+  dropout_rate: 0.5
+  n_gnn_layer: 2
+  reg_weight: 1.0e-5
+  dp_type: vgae
+  cl_tau: 0.7
+  cl_weight: 0.5
+  beta: 0.4
+evaltmp_cfg_dict:
+  clses:
+    - BinaryClassificationEvalTmp
+  use_metrics:
+    - auc
+    - rmse
+    - acc
+    - doa_all
+  test_only_metrics:
+    - doa_all

@@ -120,10 +120,77 @@ class SESRInterDataTmp(BaseDataTmp):
             se_correct_norm_adj_mat = built_norm_adj_mat(se_correct_adj_mat, add_virtual_node_num) 
             se_incorrect_norm_adj_mat = built_norm_adj_mat(se_incorrect_adj_mat, add_virtual_node_num)  
         se_norm_graph = self.covert_csr_to_tensorSparse(se_norm_adj_mat)  
-        se_norm_graph = se_norm_graph.coalgž8ëkh‘éì¶»§q«^vˆYˆÛ—Ý˜Z[—Ø˜]ÚØ™YÚ[ŠÙ[‹˜]ÚÙÜÏS›Û™K
-ŠšÝØ\™ÜÊNƒBˆ›ÜˆØˆ[ˆÙ[‹˜Ø[˜XÚÜÎƒBˆØ‹›Û—Ý˜Z[—Ø˜]ÚØ™YÚ[Š˜]ÚÙÜË
-ŠšÝØ\™ÜÊCBƒBˆYˆÛ—Ý˜Z[—Ø˜]ÚÙ[™
-Ù[‹˜]ÚÙÜÏS›Û™K
-ŠšÝØ\™ÜÊNƒBˆ›ÜˆØˆ[ˆÙ[‹˜Ø[˜XÚÜÎƒBˆØ‹›Û—Ý˜Z[—Ø˜]ÚÙ[™
-˜]ÚÙÜË
-ŠšÝØ\™ÜÊCB
+        se_norm_graph = se_norm_graph.coalesce()  
+        se_correct_norm_graph = self.covert_csr_to_tensorSparse(se_correct_norm_adj_mat)
+        se_correct_norm_graph = se_correct_norm_graph.coalesce()
+        se_incorrect_norm_graph = self.covert_csr_to_tensorSparse(se_incorrect_norm_adj_mat)
+        se_incorrect_norm_graph = se_incorrect_norm_graph.coalesce()
+        se_norm_graph_info = {
+            'se_norm_graph': se_norm_graph,
+            'se_correct_norm_graph': se_correct_norm_graph,
+            'se_incorrect_norm_graph': se_incorrect_norm_graph
+        }
+        return se_norm_graph_info
+
+    def get_row_div(self, graph, add_virtual_node_num=0):
+        indices = graph._indices()
+        rowsum = torch.bincount(indices[0], minlength=graph.size(0)) + add_virtual_node_num  
+        d_inv = torch.reciprocal(rowsum)
+        return d_inv
+    def get_edge_index(self):
+        se_norm_graph_info = self.get_se_SparseGraph()
+        return se_norm_graph_info['se_norm_graph'].coalesce().indices() 
+    def covert_csr_to_tensorSparse(self, X):
+        coo = X.tocoo()
+        indices = np.array([coo.row, coo.col])
+        adj_matrix = torch.sparse.FloatTensor(torch.tensor(indices).long(), torch.FloatTensor(coo.data), torch.Size(coo.shape))
+        return adj_matrix
+
+    def _init_data_after_dt_info(self):
+        super()._init_data_after_dt_info()
+        
+        self.Q_mat = self._get_Q_mat_from_df_arr(
+            self.df_Q, 
+            self.datatmp_cfg['dt_info']['exer_count'], 
+            self.datatmp_cfg['dt_info']['cpt_count']
+        )
+        
+    def _get_Q_mat_from_df_arr(self, df_Q_arr, exer_count, cpt_count):
+        """ Get Q Matrix
+        """
+        # Q_mat = torch.zeros((exer_count, cpt_count), dtype=torch.int64)
+        Q_mat = torch.full((exer_count, cpt_count), 0, dtype=torch.float32)
+        for _, item in df_Q_arr.iterrows():
+            for cpt_id in item['cpt_seq']: Q_mat[item['exer_id'], cpt_id] = 1.0
+        return Q_mat
+
+    @classmethod
+    def from_cfg(cls, cfg):
+        feat_name2type, train_df, val_df, test_df = cls.read_data(cfg)  
+        Q_feat_name2type, df_Q = cls.read_Q_correlation(cfg)  
+        feat_name2type.update(Q_feat_name2type)
+
+        return cls(
+            cfg=cfg,
+            train_dict = cls.df2dict(train_df),
+            test_dict = cls.df2dict(test_df),
+            feat_name2type = feat_name2type,
+            df_Q=df_Q,
+            val_dict=cls.df2dict(val_df) if val_df is not None else None,
+        )
+    
+    @classmethod
+    def read_data(cls, cfg):
+        return super().read_data(cfg)
+    
+    @classmethod
+    def read_Q_correlation(cls, cfg):
+        return super().read_Q_correlation(cfg)
+    
+    def _stat_dataset_info(self):
+        super()._stat_dataset_info()
+        self.cpt_count = len(set(list(chain.from_iterable(self.df_Q['cpt_seq'].to_list()))))
+        
+        self.datatmp_cfg['dt_info'].update({
+            'cpt_count': self.cpt_count,
+        })
