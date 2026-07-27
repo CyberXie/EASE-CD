@@ -1,4 +1,4 @@
-# SESR-CD: Semantic Evidence Search and Reinforcement for Cognitive Diagnosis
+# SESR-CD: Semantic Evidence Enhancement and Structural Reasoning for Cognitive Diagnosis
 
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
 [![PyTorch 1.12](https://img.shields.io/badge/PyTorch-1.12-ee4c2c.svg)](https://pytorch.org/)
