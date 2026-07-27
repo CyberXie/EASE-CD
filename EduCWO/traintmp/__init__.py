@@ -1,3 +1,3 @@
 from .base_traintmp import BaseTrainTmp
 
-from .sesr_inter_traintmp import SESRInterTrainTmp
+from .ease_inter_traintmp import EASEInterTrainTmp

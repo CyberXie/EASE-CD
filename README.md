@@ -84,19 +84,19 @@ adaptive-neighbor policy, and entropy objectives.
 ## Project Structure
 
 ```text
-SESR-CD/
+EASE-CD/
 ├── assets/
 │   └── model.png                         # Overall framework
 ├── confs/
-│   └── exMatCons/assist-0910/sesr.yaml  # Experiment configuration
+│   └── exMatCons/assist-0910/ease.yaml  # Experiment configuration
 ├── EduCWO/
 │   ├── datatmp/
-│   │   └── sesr_inter_datatmp.py         # Dataset loading
+│   │   └── ease_inter_datatmp.py         # Dataset loading
 │   ├── evaltmp/                          # Evaluation metrics
 │   ├── model/
-│   │   └── sesr.py                       # SESR main model
+│   │   └── ease.py                       # EASE main model
 │   └── traintmp/
-│       └── sesr_inter_traintmp.py        # Training and grouped evaluation
+│       └── ease_inter_traintmp.py        # Training and grouped evaluation
 ├── scripts/
 │   └── run.py                            # Training entry point
 ├── utils/                                # Callbacks and utilities
@@ -130,11 +130,11 @@ Required fields:
 ## Installation
 
 ```bash
-git clone https://github.com/CyberXie/SESR-CD.git
-cd SESR-CD
+git clone https://github.com/CyberXie/EASE-CD.git
+cd EASE-CD
 
-conda create -n sesr python=3.8 -y
-conda activate sesr
+conda create -n ease python=3.8 -y
+conda activate ease
 pip install -r requirements.txt
 ```
 
@@ -166,7 +166,7 @@ cached during execution to reduce repeated requests.
 Edit:
 
 ```text
-confs/exMatCons/assist-0910/sesr.yaml
+confs/exMatCons/assist-0910/ease.yaml
 ```
 
 The default configuration includes:

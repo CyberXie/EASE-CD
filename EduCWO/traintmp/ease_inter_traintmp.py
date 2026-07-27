@@ -10,7 +10,7 @@ from utils import UnifyConfig, set_same_seeds, tensor2npy
 from utils.callback import ModelCheckPoint, History, BaseLogger, CallbackList
 
 
-class SESRInterTrainTmp(BaseTrainTmp):
+class EASEInterTrainTmp(BaseTrainTmp):
     def __init__(self, cfg: UnifyConfig):
         super().__init__(cfg)
 

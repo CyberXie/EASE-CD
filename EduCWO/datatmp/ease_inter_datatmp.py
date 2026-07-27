@@ -13,7 +13,7 @@ from torch.utils.data import default_collate
 from .base_datatmp import BaseDataTmp
 
 
-class SESRInterDataTmp(BaseDataTmp):
+class EASEInterDataTmp(BaseDataTmp):
     def __init__(self, cfg, 
                 train_dict: Dict[str, Any],
                 test_dict: Dict[str, Any],

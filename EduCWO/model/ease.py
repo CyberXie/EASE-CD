@@ -1,5 +1,5 @@
 ﻿"""
-SESR: Semantic Evidence Search and Reinforcement cognitive diagnosis.
+EASE-CD: Evidence-Adaptive Semantic Enhancement for Cognitive Diagnosis.
 
 The model combines semantic ID cards, adaptive evidence retrieval,
 reinforcement learning, graph reasoning, and LLM-assisted diagnosis.
@@ -53,7 +53,7 @@ init = nn.init.xavier_uniform_
 import re
 
 
-class SESR(BaseModel):
+class EASE(BaseModel):
     def __init__(self, cfg, datatmp):
         super().__init__(cfg, datatmp)
 
@@ -1667,12 +1667,12 @@ Output exactly one JSON object with these three keys:
 
     def apply_llm_diagnosis(self, stu_id, exer_id, traditional_output):
         """
-        Fuse SESR prediction with LLM cognitive diagnosis during both training
+        Fuse EASE prediction with LLM cognitive diagnosis during both training
         and prediction.
 
         LLM output is non-differentiable, so gradients do not update the LLM.
         However, the fused probability is used for BCE / ranking / REINFORCE
-        reward, and gradients still flow through the SESR branch via
+        reward, and gradients still flow through the EASE branch via
         ``traditional_output``.
         """
         if not self.use_llm_diagnosis or self.llm_diagnosis_mode == "traditional":
@@ -2579,7 +2579,7 @@ Output exactly one JSON object with these three keys:
         Q_mat = kwargs['Q_mat']
 
         if not getattr(self, "use_structural_reasoning", True):
-            # Normally SESRInterTrainTmp recognizes ablation_experiment ==
+            # Normally EASEInterTrainTmp recognizes ablation_experiment ==
             # "llm_only" and evaluates once without training. This zero-gradient
             # anchor is a safe fallback for training templates that still call
             # cal_loss(), because LLM probabilities are non-differentiable.

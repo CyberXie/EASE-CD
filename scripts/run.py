@@ -69,7 +69,7 @@ def main(
 if __name__ == "__main__":
     # 然后在 main 函数中添加
     torch.autograd.set_detect_anomaly(True)  # 检测梯度异常
-    with open("../confs/exMatCons/assist-0910/sesr.yaml", 'r') as stream: 
+    with open("../confs/exMatCons/assist-0910/ease.yaml", 'r') as stream:
         config = yaml.safe_load(stream) 
     # wandb.init(project='slt-educd', config=config, mode='online')  # wandb for visualizing
     # update_config_with_sweep_parameters(config)
