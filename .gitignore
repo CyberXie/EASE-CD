@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.idea/
+
+scripts/archive/
+scripts/temp/
+scripts/data/
+
+*.log
+*.pth
+*.npz
+llm_diag_cache*.json
