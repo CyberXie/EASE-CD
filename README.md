@@ -37,8 +37,6 @@ behavior directly observable.
   outcomes.
 - **Prediction fusion:** combines the structural prediction and LLM prediction
   using confidence-aware weighting.
-- **Sparse-group evaluation:** reports AUC, RMSE, and ACC for students grouped by
-  their number of training interactions.
 
 ## EASE-CD Framework
 
@@ -90,7 +88,7 @@ EASE-CD/
 │   ├── model/                            # Model implementations
 │   │   └── ease.py                       # Main EASE-CD model
 │   ├── datatmp/                          # Dataset loading
-│   ├── traintmp/                         # Training and grouped evaluation
+│   ├── traintmp/                         # Model training
 │   └── evaltmp/                          # Evaluation metrics
 │
 ├── scripts/
@@ -169,19 +167,10 @@ python run.py
 The console reports:
 
 - overall AUC, RMSE, and ACC;
-- training losses and adaptive-neighbor statistics;
-- grouped AUC, RMSE, and ACC based on each student's training interaction
-  count.
+- training losses and adaptive-neighbor statistics.
 
-The default interaction groups are left-closed and right-open:
-
-```text
-[0, 5), [5, 10), [10, 15), [15, 20)
-```
-
-They can be changed through `student_interaction_bins` in the YAML
-configuration. `save_result_json: false` prints results directly without
-creating `result.json`.
+`save_result_json: false` prints results directly without creating
+`result.json`.
 
 Training artifacts are written to `scripts/temp/` and moved to
 `scripts/archive/` after successful completion. Both directories are ignored
