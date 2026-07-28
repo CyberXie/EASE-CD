@@ -19,7 +19,7 @@ class DataTmpMode(Enum):
     MANAGER=4
 
 class BaseDataTmp(Dataset):
-    def __init__(self, cfg, 
+    def __init__(self, cfg,
                 train_dict: Dict[str, Any],
                 test_dict: Dict[str, Any],
                 feat_name2type: Dict[str, str],
@@ -30,7 +30,7 @@ class BaseDataTmp(Dataset):
         self.test_dict = test_dict
         self.val_dict = val_dict
         self.feat_name2type = feat_name2type
-        self.mode = mode 
+        self.mode = mode
 
         self.cfg: UnifyConfig = cfg
         self.traintmp_cfg: UnifyConfig = cfg.traintmp_cfg
@@ -39,11 +39,11 @@ class BaseDataTmp(Dataset):
         self.evaltmp_cfg: UnifyConfig = cfg.evaltmp_cfg
         self.frame_cfg: UnifyConfig = cfg.frame_cfg
         self.logger: logging.Logger = cfg.logger
-        self.datatmp_cfg['dt_info'] = {}  
-        self._stat_dataset_info()  
+        self.datatmp_cfg['dt_info'] = {}
+        self._stat_dataset_info()
         self._init_data_after_dt_info()
         self.logger.info(self.datatmp_cfg['dt_info'])
-    
+
     @staticmethod
     def collate_fn(batch):
         pass
@@ -59,17 +59,17 @@ class BaseDataTmp(Dataset):
         if val_dataset is not None:
             val_loader = DataLoader(dataset=val_dataset, shuffle=False, batch_size=eval_batch_size, num_workers=num_workers, collate_fn=self.collate_fn)
         return train_loader, val_loader, test_loader
-    
+
     def build_datasets(self):
-        train_dataset = self._copy()  
+        train_dataset = self._copy()
         train_dataset.set_mode(DataTmpMode.TRAIN)
 
         val_dataset = None
         if self.val_dict is not None:
             val_dataset = self._copy()
             val_dataset.set_mode(DataTmpMode.VALID)
-        
-        test_dataset = self._copy()  
+
+        test_dataset = self._copy()
         test_dataset.set_mode(DataTmpMode.TEST)
         return train_dataset, val_dataset, test_dataset
 
@@ -94,7 +94,7 @@ class BaseDataTmp(Dataset):
 
     def _init_data_after_dt_info(self):
         pass
-    
+
     @classmethod
     def from_cfg(cls, cfg):
         pass
@@ -111,11 +111,11 @@ class BaseDataTmp(Dataset):
             feat_name2type.update(test_feat_name2type)
             if val_df is not None:
                 val_feat_name2type, val_df = cls._convert_df_to_std_tmp(val_df)
-                feat_name2type.update(val_feat_name2type)  
-        else:  
+                feat_name2type.update(val_feat_name2type)
+        else:
             raise NotImplementedError
         return feat_name2type, train_df, val_df, test_df
-    
+
     @classmethod
     def _read_data_from_divided(cls, cfg):
         train_file_path = f'{cfg.frame_cfg.data_folder_path}/{cfg.dataset}-train.inter.csv'
@@ -124,7 +124,7 @@ class BaseDataTmp(Dataset):
         sep = cfg.datatmp_cfg['seperator']
         train_headers = pd.read_csv(train_file_path, nrows=0).columns.tolist()
         test_headers = pd.read_csv(test_file_path, nrows=0).columns.tolist()
-        exclude_feats = ["cpt_seq"] 
+        exclude_feats = ["cpt_seq"]
 
         inter_train_df = pd.read_csv(
             train_file_path, sep=sep, encoding='utf-8', usecols=set(train_headers) - set(exclude_feats)
@@ -139,7 +139,7 @@ class BaseDataTmp(Dataset):
                 val_file_path, sep=sep, encoding='utf-8', usecols=set(val_headers) - set(exclude_feats)
             )
         return inter_train_df, inter_val_df, inter_test_df
-    
+
     @staticmethod
     def _convert_df_to_std_tmp(df: pd.DataFrame, inplace=True):
         feat_name2type = {}
@@ -152,11 +152,11 @@ class BaseDataTmp(Dataset):
             else:
                 raise ValueError(f"unknown field type of {col_type}")
             if inplace is True:
-                df.rename(columns={col: col_name}, inplace=True) 
+                df.rename(columns={col: col_name}, inplace=True)
             else:
                 raise NotImplementedError
         return feat_name2type, df
-    
+
     @classmethod
     def read_Q_correlation(cls, cfg):
         file_path = f'{cfg.frame_cfg.data_folder_path}/{cfg.dataset}-Q.csv'
@@ -172,11 +172,11 @@ class BaseDataTmp(Dataset):
         self.test_num = self.test_dict['stu_id'].shape[0]
 
         self.stu_count = (torch.cat(
-            [self.train_dict['stu_id'], self.test_dict['stu_id']] if self.val_dict is None else 
+            [self.train_dict['stu_id'], self.test_dict['stu_id']] if self.val_dict is None else
             [self.train_dict['stu_id'], self.val_dict['stu_id'], self.test_dict['stu_id']]
         ).max()).item() + 1
         self.exer_count = (torch.cat(
-            [self.train_dict['exer_id'], self.test_dict['exer_id']] if self.val_dict is None else 
+            [self.train_dict['exer_id'], self.test_dict['exer_id']] if self.val_dict is None else
             [self.train_dict['exer_id'], self.val_dict['exer_id'], self.test_dict['exer_id']]
         ).max()).item() + 1
 
@@ -191,6 +191,7 @@ class BaseDataTmp(Dataset):
     @staticmethod
     def df2dict(dic):
         return {k: torch.from_numpy(dic[k].to_numpy()) for k in dic}
+
 
 
 
