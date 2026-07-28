@@ -1,7 +1,3 @@
-
-
-
-
 from enum import Enum
 
 
