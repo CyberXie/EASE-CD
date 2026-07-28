@@ -18,14 +18,14 @@ class BaseModel(nn.Module):
         self.frame_cfg: UnifyConfig = cfg.frame_cfg
         self.model_cfg: UnifyConfig = cfg.model_cfg
         self.logger: logging.Logger = cfg.logger
-        # define extra global info
+
         self.device = self.traintmp_cfg['device']
         self.share_callback_dict = {
             "stop_training": False
         }
-        # 增加数据模板调用接口
+
         self.dtp = datatmp
-    
+
     def _init_params(self):
         if self.model_cfg['param_init_type'] == 'default':
             pass
@@ -40,33 +40,32 @@ class BaseModel(nn.Module):
         elif self.model_cfg['param_init_type'] == 'init_from_pretrained':
             self._load_params_from_pretrained()
         elif self.model_cfg['param_init_type'] == 'other':
-            pass  # 支持自定义参数初始化操作
-    
+            pass
+
     def add_extra_data(self, **kwargs):
         pass
-    
+
     @classmethod
     def from_cfg(cls, cfg, datatmp):
-        """模型参数初始化接口
-        """
-        
+        """妯″瀷鍙傛暟鍒濆鍖栨帴鍙?        """
+
         return cls(cfg, datatmp)
 
     @abstractmethod
     def build_cfg(self):
-        """模型参数配置
+        """妯″瀷鍙傛暟閰嶇疆
         """
         pass
 
     @abstractmethod
     def build_model(self):
-        """模型组件配置
+        """妯″瀷缁勪欢閰嶇疆
         """
         pass
-    
+
     def predict(self, **kwargs):
         pass
 
     def get_loss_dict(self, **kwargs):
         pass
-    
+
