@@ -1,7 +1,6 @@
 import torch
 import shutil
 import numpy as np
-import pandas as pd
 from tqdm import tqdm
 from collections import defaultdict
 
@@ -41,60 +40,6 @@ class EASEInterTrainTmp(BaseTrainTmp):
             return
         History.dump_json(metrics, f"{self.frame_cfg.temp_folder_path}/result.json")
 
-    def _student_interaction_groups(self, y_pd, y_gt, stu_id):
-        """Evaluate test responses by each student's number of training interactions."""
-        if not self.traintmp_cfg.dot_get("group_by_student_interactions", False):
-            return {}
-
-        bins = self.traintmp_cfg.dot_get(
-            "student_interaction_bins", [[0, 5], [5, 10], [10, 15], [15, 20]]
-        )
-        train_stu_id = tensor2npy(
-            self.train_loader.dataset.dict_data["stu_id"]
-        ).astype(np.int64)
-        test_stu_id = tensor2npy(stu_id).astype(np.int64)
-        train_counts = np.bincount(
-            train_stu_id, minlength=self.datatmp.datatmp_cfg["dt_info"]["stu_count"]
-        )
-        y_pd_np = tensor2npy(y_pd)
-        y_gt_np = tensor2npy(y_gt)
-
-        grouped_result = {}
-        for lower, upper in bins:
-            key = f"interaction_{lower}_{upper}"
-            sample_mask = (
-                (train_counts[test_stu_id] >= lower)
-                & (train_counts[test_stu_id] < upper)
-            )
-            group_stu_ids = np.unique(test_stu_id[sample_mask])
-            result = {
-                "sample_count": int(sample_mask.sum()),
-                "student_count": int(group_stu_ids.size),
-            }
-
-            if sample_mask.any():
-                for evaltmp in self.evaltmps:
-                    # Grouped response prediction only applies to binary metrics.
-                    if evaltmp.__class__.__name__ != "BinaryClassificationEvalTmp":
-                        continue
-                    ignored = set(self.traintmp_cfg["ignore_cd_metrics"])
-                    for metric_name in self.evaltmp_cfg["use_metrics"]:
-                        if metric_name in ignored:
-                            continue
-                        try:
-                            metric_fn = evaltmp._get_metrics(metric_name)
-                            result[metric_name] = float(
-                                metric_fn(y_gt_np[sample_mask], y_pd_np[sample_mask])
-                            )
-                        except ValueError:
-                            # AUC is undefined when a group contains only one class.
-                            result[metric_name] = float("nan")
-                        except NotImplementedError:
-                            continue
-            grouped_result[key] = result
-
-        return grouped_result
-    
     def _check_params(self):
         super()._check_params()
     
@@ -272,16 +217,13 @@ class EASEInterTrainTmp(BaseTrainTmp):
         self.model.eval()
         pd_list = list(range(len(loader)))
         gt_list = list(range(len(loader)))
-        stu_list = list(range(len(loader)))
         for idx, batch_dict in enumerate(tqdm(loader, ncols=self.frame_cfg['TQDM_NCOLS'], desc="[PREDICT]")):
             batch_dict = self.batch_dict2device(0, 0, batch_dict)
             eval_dict = self.model.predict(**batch_dict)
             pd_list[idx] = eval_dict['y_pd']
             gt_list[idx] = batch_dict['label']
-            stu_list[idx] = batch_dict['stu_id']
         y_pd = torch.hstack(pd_list)
         y_gt = torch.hstack(gt_list)
-        stu_id = torch.hstack(stu_list)
         eval_data_dict = {
             'y_pd': y_pd,
             'y_gt': y_gt,
@@ -299,5 +241,4 @@ class EASEInterTrainTmp(BaseTrainTmp):
                 )
             )
 
-        eval_result.update(self._student_interaction_groups(y_pd, y_gt, stu_id))
         return eval_result
