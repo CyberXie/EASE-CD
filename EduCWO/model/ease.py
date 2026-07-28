@@ -1,10 +1,3 @@
-
-
-
-
-
-
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -173,7 +166,6 @@ class EASE(BaseModel):
             end = min(start + chunk_size, num_anchor)
 
 
-
             diag_sim = torch.matmul(anchor_diag[start:end], candidate_diag.t())
             diag_sim = self._minmax_normalize_score(diag_sim)
 
@@ -181,7 +173,6 @@ class EASE(BaseModel):
 
                 sem_sim = torch.matmul(anchor_sem[start:end], candidate_sem.t())
                 sem_sim = self._minmax_normalize_score(sem_sim)
-
 
 
                 score = semantic_weight * sem_sim + diagnostic_weight * diag_sim
@@ -207,7 +198,6 @@ class EASE(BaseModel):
             idx_tensor[start:end, :real_topk] = idx_cpu
             logits_tensor[start:end, :real_topk] = logits_cpu
             mask_tensor[start:end, :real_topk] = valid_mask
-
 
 
             if real_topk < topk:
@@ -255,8 +245,6 @@ class EASE(BaseModel):
         device = self.stu_emb.device
 
 
-
-
         stu_emb_tmp = self.stu_emb.detach()
         exer_emb_tmp = self.exer_emb.detach()
         cpt_emb_tmp = self.cpt_emb.detach()
@@ -272,12 +260,8 @@ class EASE(BaseModel):
         exer_diff = (exer_emb_expand * exer_cpt_emb).sum(dim=-1)
 
 
-
-
         stu_sem = self.stu_idcard_buffer.detach().to(device)
         exer_sem = self.exer_idcard_buffer.detach().to(device)
-
-
 
 
         stu_idx, stu_logits, stu_mask = self._chunked_topk_edge_importance(
@@ -293,9 +277,6 @@ class EASE(BaseModel):
             exclude_self=True,
             chunk_size=chunk_size,
         )
-
-
-
 
 
         exer_idx, exer_logits, exer_mask = self._chunked_topk_edge_importance(
@@ -316,7 +297,6 @@ class EASE(BaseModel):
         self.register_buffer("adaptive_stu_neighbor_mask", stu_mask)
         self.register_buffer("adaptive_exer_neighbor_idx", exer_idx)
         self.register_buffer("adaptive_exer_neighbor_mask", exer_mask)
-
 
 
         self.adaptive_stu_neighbor_logits = nn.Parameter(stu_logits)
@@ -487,7 +467,7 @@ class EASE(BaseModel):
             "adaptive=True, "
             "builder=global, "
             f"mode={self.adaptive_neighbor_mode}, "
-            f…13654 tokens truncated…student s has
+            f"topk={self.adaptive…13640 tokens truncated…s useful only if the target student s has
         answered that exercise. Otherwise, the retrieved node is only generally
         similar but provides weak or even noisy evidence for the current pair.
 
@@ -530,7 +510,6 @@ class EASE(BaseModel):
         evidence_weight = torch.zeros(batch_size, topk, dtype=prob.dtype, device=device)
 
 
-
         for b in range(batch_size):
             anchor = int(anchor_ids[b].item())
             context = int(context_ids[b].item())
@@ -567,8 +546,6 @@ class EASE(BaseModel):
         valid_count = valid.sum(dim=1, keepdim=True)
 
 
-
-
         signed_weight = prob * evidence_weight
 
 
@@ -579,12 +556,9 @@ class EASE(BaseModel):
         evidence_emb = (neighbor_emb * normalized_weight.unsqueeze(-1)).sum(dim=1)
 
 
-
-
         no_evidence = valid_count.squeeze(1) < int(getattr(self, "edge_evidence_min_count", 1))
         if no_evidence.any():
             evidence_emb[no_evidence] = 0.0
-
 
 
         return float(getattr(self, "edge_evidence_scale", 0.2)) * evidence_emb
@@ -813,27 +787,6 @@ class EASE(BaseModel):
         return output
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     def forward_test(self, stu_id, exer_id, Q_mat, **kwargs):
         stu_abit, exer_diff = self.graph_representations()
         self._current_stu_abit_all = stu_abit
@@ -899,7 +852,6 @@ class EASE(BaseModel):
         self._current_all_graph_node_emb = torch.cat([stu_abit, exer_diff], dim=0)
         self._adaptive_neighbor_log_probs = []
         bce_loss, reg_loss = torch.tensor(0), torch.tensor(0)
-
 
 
         batch_stu_emb, batch_exer_emb = self.concat_idcard_after_gnn(
