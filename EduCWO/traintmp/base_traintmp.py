@@ -1,4 +1,3 @@
-
 import torch
 import logging
 import importlib
@@ -84,6 +83,4 @@ class BaseTrainTmp(object):
             else:
                 dic[k] = v
         return dic
-
-
 
