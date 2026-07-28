@@ -192,7 +192,3 @@ class BaseDataTmp(Dataset):
     def df2dict(dic):
         return {k: torch.from_numpy(dic[k].to_numpy()) for k in dic}
 
-
-
-
-
