@@ -13,18 +13,18 @@ def get_global_cfg(
 ):
     cfg = UnifyConfig({
         'traintmp_cfg': UnifyConfig(), 'datatmp_cfg': UnifyConfig(),
-        'model_cfg': UnifyConfig(), 'evaltmp_cfg': UnifyConfig(), 
+        'model_cfg': UnifyConfig(), 'evaltmp_cfg': UnifyConfig(),
         'frame_cfg': UnifyConfig()
     })
-    cfg.dataset = dataset 
+    cfg.dataset = dataset
 
-    # Golbal Configuration  information
+
     cfg.frame_cfg = UnifyConfig.from_py_module(settings)
     for k,v in frame_cfg_dict.items():
         assert k in cfg.frame_cfg
         assert type(cfg.frame_cfg[k]) is type(v)
         cfg.frame_cfg[k] = v
-    
+
     cfg.dot_set('traintmp_cfg.cls',traintmp_cfg_dict['cls'])
     cfg.dot_set('datatmp_cfg.cls', datatmp_cfg_dict['cls'])
     cfg.dot_set('model_cfg.cls', model_cfg_dict['cls'])
@@ -45,6 +45,7 @@ def get_global_cfg(
     for k, v in evaltmp_cfg_dict.items():
         if k == 'clses':
             continue
-        cfg['evaltmp_cfg'][k] = v     
+        cfg['evaltmp_cfg'][k] = v
 
     return cfg
+
