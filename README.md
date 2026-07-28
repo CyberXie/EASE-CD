@@ -1,4 +1,4 @@
-# EASE-CD: Evidence-Adaptive Semantic Enhancement for Cognitive Diagnosis
+# From Sparse Structures to Rich Semantics: Evidence-Adaptive Semantic Enhancement for Long-Tailed Cognitive Diagnosis
 
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
 [![PyTorch 1.12](https://img.shields.io/badge/PyTorch-1.12-ee4c2c.svg)](https://pytorch.org/)
@@ -6,10 +6,11 @@
 
 ## Overview
 
-EASE-CD is a cognitive diagnosis framework that combines graph-based structural
-reasoning with large-language-model semantic diagnosis. It builds semantic ID
-cards for students and exercises, retrieves useful graph evidence, and fuses the
-LLM prediction with the structural model prediction.
+EASE-CD is an evidence-adaptive cognitive diagnosis framework for long-tailed
+educational data. It combines graph-based structural reasoning with
+large-language-model semantic diagnosis, builds semantic ID cards for students
+and exercises, retrieves useful graph evidence, and fuses the LLM prediction
+with the structural model prediction.
 
 The framework is designed for sparse educational data, where students may have
 only a few observed responses. It also reports performance by the number of
