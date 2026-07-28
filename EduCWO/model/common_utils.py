@@ -11,9 +11,10 @@ class PosLinear(nn.Linear):
 class NoneNegClipper(object):
     def __init__(self):
         super(NoneNegClipper, self).__init__()
-        
+
     def __call__(self, module):
         if hasattr(module, 'weight'):
             weight = module.weight.data
             a = F.relu(torch.neg(weight))
             weight.add_(a)
+
