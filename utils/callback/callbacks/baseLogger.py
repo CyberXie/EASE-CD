@@ -18,7 +18,7 @@ class BaseLogger(Callback):
         self.log("Start Training...")
 
     def on_epoch_end(self, epoch: int, logs: dict = None, **kwargs):
-        # wandb.log(logs)  # If use it, please cancel annotation
+
         info = f"[EPOCH={epoch:03d}]: "
         flag = [False] * len(logs)
         for group_rule in self.group_by_contains:
@@ -28,7 +28,7 @@ class BaseLogger(Callback):
                     v_list.append(f"{k}: {v:.4f}")
                     flag[i] = True
             if len(v_list) > 0: self.log(f"{info}{self.join_str.join(v_list)}")
-        
+
         logs = {k: logs[k] for i, k in enumerate(logs) if not flag[i]}
 
         v_list = []
@@ -41,3 +41,4 @@ class BaseLogger(Callback):
 
     def on_train_end(self, logs=None, **kwargs):
         self.log("Training Completed!")
+
