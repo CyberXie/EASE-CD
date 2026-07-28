@@ -40,3 +40,4 @@ class Callback(object):
 
     def on_train_batch_end(self, batch, logs=None, **kwargs):
         pass
+
