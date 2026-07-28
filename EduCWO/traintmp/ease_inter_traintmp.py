@@ -31,9 +31,6 @@ class EASEInterTrainTmp(BaseTrainTmp):
 
         return ordered_logs
 
-    def _is_llm_only_experiment(self):
-        return getattr(self.model, "ablation_experiment", None) == "llm_only"
-
     def _save_result_json(self, metrics):
         if not self.traintmp_cfg.dot_get("save_result_json", True):
             self.logger.info("[Result] JSON saving disabled; metrics were printed to the console.")
@@ -72,12 +69,6 @@ class EASEInterTrainTmp(BaseTrainTmp):
 
         # Start Training 
         set_same_seeds(self.traintmp_cfg['seed'])
-        if self._is_llm_only_experiment():
-            eval_loader = self.val_loader if self.val_loader is not None else self.test_loader
-            self.run_llm_only_once(eval_loader)
-            if self.traintmp_cfg['unsave_best_epoch_pth']:
-                shutil.rmtree(f"{self.frame_cfg.temp_folder_path}/pths/", ignore_errors=True)
-            return
 
         if self.val_loader is not None:
             self.fit(train_loader=self.train_loader, val_loader=self.val_loader)
@@ -99,25 +90,6 @@ class EASEInterTrainTmp(BaseTrainTmp):
         
         if self.traintmp_cfg['unsave_best_epoch_pth']: 
             shutil.rmtree(f"{self.frame_cfg.temp_folder_path}/pths/")
-
-    def run_llm_only_once(self, eval_loader):
-        self.logger.info("LLM-only experiment detected: skip training and evaluate once.")
-        self.callback_list.on_train_begin()
-        self.callback_list.on_epoch_begin(1)
-
-        logs = {}
-        metrics = self.inference(eval_loader)
-        for key, metricws in metrics.items():
-            if key == 'total':
-                logs.update({f"{metric}": metricws[metric] for metric in metricws})
-            else:
-                logs.update({f"{key}_{metric}": metricws[metric] for metric in metricws})
-
-        logs = self._reorder_epoch_logs(logs)
-        self.callback_list.on_epoch_end(1, logs=logs)
-        self.callback_list.on_train_end()
-
-        self._save_result_json(metrics)
 
     def get_optim(self, model):
 
@@ -242,3 +214,4 @@ class EASEInterTrainTmp(BaseTrainTmp):
             )
 
         return eval_result
+
