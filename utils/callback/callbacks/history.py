@@ -20,21 +20,21 @@ class History(Callback):
         self.folder_path = folder_path
         if not os.path.exists(self.folder_path):
             os.makedirs(self.folder_path)
-            
+
         self.plot_curve = plot_curve
         if self.plot_curve:
             import matplotlib
             if not os.path.exists(self.folder_path+"/plots/"):
                 os.makedirs(self.folder_path+"/plots/")
         self.names = None
-    
+
     def on_epoch_end(self, epoch, logs=None, **kwargs):
         self.log_as_time[epoch] = {k:v for k,v in logs.items() if isinstance(v, (int, str, float)) and k not in self.exclude_metrics}
         if self.names is None:
             self.names = set(self.log_as_time[epoch].keys())
         else:
             assert self.names == set(self.log_as_time[epoch].keys())
-        
+
 
     def on_train_end(self, logs=None, **kwargs):
         self.dump_json(self.log_as_time, os.path.join(self.folder_path, "history.json"))
@@ -57,8 +57,9 @@ class History(Callback):
             plt.plot(x_arr, value_arr)
             plt.autoscale()
             plt.savefig(f"{self.folder_path}/plots/{name}.png", dpi=500, bbox_inches='tight', pad_inches=0.1)
-        
+
     @staticmethod
     def dump_json(data, filepath):
         with open(filepath, 'w', encoding='utf8') as f:
             json.dump(data, fp=f, indent=2, ensure_ascii=False, cls=NumpyEncoder)
+
