@@ -50,9 +50,9 @@ def main(
         cfg.logger.info(f"[DATASET]: {cfg.dataset}")
         cfg.logger.info(f"[ARGV]: {sys.argv}")
         cfg.logger.info(f"[ALL_CFG]: \n{cfg.dump_fmt()}")
-        cfg.dump_file(f"{cfg.frame_cfg.temp_folder_path}/cfg.json")  
+        cfg.dump_file(f"{cfg.frame_cfg.temp_folder_path}/cfg.json")
         cfg.logger.info("====" * 15)
-        
+
         traintmp_cls = importlib.import_module('EduCWO.traintmp').__getattribute__(cfg.traintmp_cfg['cls'])
         traintmp = traintmp_cls(cfg)
         traintmp.start()
@@ -62,17 +62,17 @@ def main(
         shutil.move(cfg.frame_cfg.temp_folder_path,
                     cfg.frame_cfg.archive_folder_path)
 
-    except Exception as e:  
+    except Exception as e:
         cfg.logger.error(traceback.format_exc())
         raise e
 
 if __name__ == "__main__":
-    # 然后在 main 函数中添加
-    torch.autograd.set_detect_anomaly(True)  # 检测梯度异常
+
+    torch.autograd.set_detect_anomaly(True)
     with open("../confs/exMatCons/assist-0910/ease.yaml", 'r') as stream:
-        config = yaml.safe_load(stream) 
-    # wandb.init(project='slt-educd', config=config, mode='online')  # wandb for visualizing
-    # update_config_with_sweep_parameters(config)
+        config = yaml.safe_load(stream)
+
+
     main(
         dataset = config['dataset'],
         traintmp_cfg_dict = config['traintmp_cfg_dict'],
@@ -80,3 +80,4 @@ if __name__ == "__main__":
         model_cfg_dict = config['model_cfg_dict'],
         evaltmp_cfg_dict = config['evaltmp_cfg_dict']
     )
+
