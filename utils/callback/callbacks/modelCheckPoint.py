@@ -37,7 +37,7 @@ class ModelCheckPoint(Callback):
             os.makedirs(self.save_folder_path)
         self.save_best_only = save_best_only
         self.metric_list = [Metric(name=metric[0], type_=metric[1]) for metric in metric_list]
-        
+
 
     def on_epoch_end(self, epoch, logs=None, **kwargs):
         for metric in self.metric_list:
@@ -49,7 +49,7 @@ class ModelCheckPoint(Callback):
 
         if not self.save_best_only:
             filepath = os.path.join(self.save_folder_path, f"{epoch:03d}.pth")
-            torch.save(obj=self.model.state_dict(), f=filepath)            
+            torch.save(obj=self.model.state_dict(), f=filepath)
 
     def on_train_end(self, logs=None, **kwargs):
         self.logger.info("==="*10)
@@ -59,7 +59,8 @@ class ModelCheckPoint(Callback):
                 if isinstance(cb, BaseLogger):
                     cb.on_epoch_end(metric.best_epoch, logs=metric.best_log)
             os.renames(
-                os.path.join(self.save_folder_path, f"best-epoch-for-{metric.name}.pth"), 
+                os.path.join(self.save_folder_path, f"best-epoch-for-{metric.name}.pth"),
                 os.path.join(self.save_folder_path, f"best-epoch-{metric.best_epoch:03d}-for-{metric.name}.pth")
             )
         self.logger.info("===" * 10)
+
