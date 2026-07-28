@@ -9,9 +9,9 @@ from functools import reduce
 
 
 class UnifyConfig(object):
-    """
-        Unified config object
-    """
+
+
+
 
     def __init__(self, dic: Optional[dict] = None):
         self.__config__ = dic or dict()
@@ -22,7 +22,7 @@ class UnifyConfig(object):
             {k: (getattr(module_object, k) if not k.endswith("_PATH") else os.path.realpath(getattr(module_object, k)))
              for k in dir(module_object) if k[0].isupper()}
         )
-    
+
     def dot_get(self, dot_string: str, default_value: Any = None, require=False):
         keys = [self.__config__] + dot_string.strip().split('.')
         if not require:
@@ -32,25 +32,25 @@ class UnifyConfig(object):
                 return default_value
         else:
             return reduce(lambda x, y: x[y], keys)
-        
+
     def dot_set(self, dot_string: str, value: Any = None):
         keys = dot_string.strip().split('.')
         obj = reduce(lambda x, y: x[y], [self.__config__] + keys[:-1])
         obj[keys[-1]] = value
-    
+
     def dump_file(self, filepath: str, encoding: str = 'utf-8'):
         with open(filepath, "w", encoding=encoding) as f:
             json.dump(
                 self.__config__, f, indent=4, ensure_ascii=False,
                 default=lambda o: o.__config__ if isinstance(o, UnifyConfig) else str(o)
             )
-            
+
     def dump_fmt(self):
         return json.dumps(
             self.__config__, indent=4, ensure_ascii=False,
             default=lambda o: o.__config__ if isinstance(o, UnifyConfig) else str(o)
         )
-    
+
     def __iter__(self):
         for k in self.__config__.keys():
             yield k
@@ -100,3 +100,4 @@ class UnifyConfig(object):
     def __deepcopy__(self, memo: Any):
         cls = self.__class__
         return cls(dic=copy.deepcopy(self.__config__, memo=memo))
+
