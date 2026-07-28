@@ -11,8 +11,6 @@ from functools import reduce
 class UnifyConfig(object):
 
 
-
-
     def __init__(self, dic: Optional[dict] = None):
         self.__config__ = dic or dict()
 
