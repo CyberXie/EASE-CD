@@ -16,14 +16,15 @@ def init_all(cfg: UnifyConfig):
     PathUtil.auto_create_folder_path(
         frame_cfg.temp_folder_path, frame_cfg.archive_folder_path
     )
-    
+
     log_filepath = f"{frame_cfg.temp_folder_path}/{frame_cfg.ID}.log"
     if frame_cfg['LOG_WITHOUT_DATE']:
         cfg.logger = Logger(filepath=log_filepath, fmt='[%(levelname)s]: %(message)s', date_fmt=None).get_std_logger()
     else:
         cfg.logger = Logger(filepath=log_filepath).get_std_logger()
-    
+
     if frame_cfg['DISABLE_TQDM_BAR'] is True:
         from tqdm import tqdm
         from functools import partialmethod
         tqdm.__init__ = partialmethod(tqdm.__init__, disable=True)
+
