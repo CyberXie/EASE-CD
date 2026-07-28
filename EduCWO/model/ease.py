@@ -21,14 +21,6 @@ from .common_utils import PosLinear
 import ast
 from zhipuai import ZhipuAI
 
-# ================================================================
-# Hyperparameters for the complete EASE-CD model.
-# 测 GNN 层数：只改 GNN_LAYER_NUM，TOPK_NUM 保持 32
-# 测检索 topk：只改 TOPK_NUM，GNN_LAYER_NUM 保持 2
-# ================================================================
-GNN_LAYER_NUM = 2
-TOPK_NUM = 24
-
 init = nn.init.xavier_uniform_
 import re
 
@@ -451,7 +443,11 @@ class EASE(BaseModel):
         )
 
     def _setup_full_model(self):
-        """Enable every co…16089 tokens truncated…
+        """Enable every component used by the complete EASE-CD model."""
+        self.adaptive_neighbor_mode = "reinforce"
+        self.adaptive_neighbor_max_hops = int(self._cfg_get("adaptive_neighbor_max_hops", 4))
+        self.summary_neighbor_max_hops = int(self._cfg_get("summary_neighbor_max_hops", 4))
+        self.adaptive_neighbor_topk = int(self._cfg_get("…15759 tokens truncated…
                 # Convert observed label into signed evidence.
                 signed = 1.0 if float(label) >= 0.5 else -1.0
                 evidence_weight[b, k] = signed
