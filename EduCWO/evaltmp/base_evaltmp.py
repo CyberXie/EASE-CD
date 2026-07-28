@@ -23,4 +23,3 @@ class BaseEvalTmp(object):
         self.train_loader = train_loader
         self.val_loader = val_loader
         self.test_loader = test_loader
-

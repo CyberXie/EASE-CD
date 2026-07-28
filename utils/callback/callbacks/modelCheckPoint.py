@@ -62,4 +62,3 @@ class ModelCheckPoint(Callback):
                 os.path.join(self.save_folder_path, f"best-epoch-{metric.best_epoch:03d}-for-{metric.name}.pth")
             )
         self.logger.info("===" * 10)
-

@@ -29,4 +29,3 @@ class BinaryClassificationEvalTmp(BaseEvalTmp):
             return lambda y_gt, y_pd: accuracy_score(y_gt, np.where(y_pd >= 0.5, 1, 0))
         else:
             raise NotImplementedError
-

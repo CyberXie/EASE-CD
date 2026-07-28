@@ -37,4 +37,3 @@ class PathUtil(object):
         for path in args:
             if not os.path.exists(path):
                 os.makedirs(path)
-

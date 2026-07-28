@@ -214,4 +214,3 @@ class EASEInterTrainTmp(BaseTrainTmp):
             )
 
         return eval_result
-

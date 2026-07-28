@@ -89,4 +89,3 @@ class CallbackList(object):
     def on_train_batch_end(self, batch, logs=None, **kwargs):
         for cb in self.callbacks:
             cb.on_train_batch_end(batch, logs, **kwargs)
-

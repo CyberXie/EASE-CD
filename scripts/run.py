@@ -80,4 +80,3 @@ if __name__ == "__main__":
         model_cfg_dict = config['model_cfg_dict'],
         evaltmp_cfg_dict = config['evaltmp_cfg_dict']
     )
-

@@ -62,4 +62,3 @@ class History(Callback):
     def dump_json(data, filepath):
         with open(filepath, 'w', encoding='utf8') as f:
             json.dump(data, fp=f, indent=2, ensure_ascii=False, cls=NumpyEncoder)
-

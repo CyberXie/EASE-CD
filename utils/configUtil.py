@@ -98,4 +98,3 @@ class UnifyConfig(object):
     def __deepcopy__(self, memo: Any):
         cls = self.__class__
         return cls(dic=copy.deepcopy(self.__config__, memo=memo))
-

@@ -194,4 +194,3 @@ class EASEInterDataTmp(BaseDataTmp):
         self.datatmp_cfg['dt_info'].update({
             'cpt_count': self.cpt_count,
         })
-

@@ -17,4 +17,3 @@ class NoneNegClipper(object):
             weight = module.weight.data
             a = F.relu(torch.neg(weight))
             weight.add_(a)
-

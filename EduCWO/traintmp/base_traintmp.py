@@ -83,4 +83,3 @@ class BaseTrainTmp(object):
             else:
                 dic[k] = v
         return dic
-

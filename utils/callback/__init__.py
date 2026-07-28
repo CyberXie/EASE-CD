@@ -5,4 +5,3 @@ from .callbacks.history import History
 
 from .callBackList import CallbackList
 from .modeState import ModeState
-

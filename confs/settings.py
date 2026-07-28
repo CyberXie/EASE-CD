@@ -19,4 +19,3 @@ PathUtil.auto_create_folder_path(
 DISABLE_TQDM_BAR = False
 LOG_WITHOUT_DATE = False
 TQDM_NCOLS = 100
-

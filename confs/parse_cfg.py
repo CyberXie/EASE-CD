@@ -48,4 +48,3 @@ def get_global_cfg(
         cfg['evaltmp_cfg'][k] = v
 
     return cfg
-

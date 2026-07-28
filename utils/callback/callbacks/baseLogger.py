@@ -41,4 +41,3 @@ class BaseLogger(Callback):
 
     def on_train_end(self, logs=None, **kwargs):
         self.log("Training Completed!")
-

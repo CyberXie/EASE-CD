@@ -47,19 +47,20 @@ class BaseModel(nn.Module):
 
     @classmethod
     def from_cfg(cls, cfg, datatmp):
-        """妯″瀷鍙傛暟鍒濆鍖栨帴鍙?        """
+        """模型参数初始化接口
+        """
 
         return cls(cfg, datatmp)
 
     @abstractmethod
     def build_cfg(self):
-        """妯″瀷鍙傛暟閰嶇疆
+        """模型参数配置
         """
         pass
 
     @abstractmethod
     def build_model(self):
-        """妯″瀷缁勪欢閰嶇疆
+        """模型组件配置
         """
         pass
 
@@ -68,4 +69,3 @@ class BaseModel(nn.Module):
 
     def get_loss_dict(self, **kwargs):
         pass
-
