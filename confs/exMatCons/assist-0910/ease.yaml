@@ -28,14 +28,6 @@ traintmp_cfg_dict:
   unsave_best_epoch_pth: true
   # Print evaluation metrics to the console without creating result.json.
   save_result_json: false
-  # Test-set metrics grouped by the student's TRAIN-set interaction count.
-  # Every interval is left-closed and right-open: [lower, upper).
-  group_by_student_interactions: true
-  student_interaction_bins:
-    - [0, 5]
-    - [5, 10]
-    - [10, 15]
-    - [15, 20]
 datatmp_cfg_dict:
   cls: "EASEInterDataTmp"
   is_dataset_divided: true
