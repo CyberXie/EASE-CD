@@ -39,14 +39,14 @@ class EASEInterTrainTmp(BaseTrainTmp):
 
     def _check_params(self):
         super()._check_params()
-    
+
     def build_loaders(self):
         super().build_loaders()
 
     def start(self):
         super().start()
-        
-        # Callbacks
+
+
         es_metrics = self.traintmp_cfg["early_stop_metrics"]
         num_stop_rounds = self.traintmp_cfg['num_stop_rounds']
         modelCheckPoint = ModelCheckPoint(
@@ -60,21 +60,21 @@ class EASEInterTrainTmp(BaseTrainTmp):
         ]
         self.callback_list = CallbackList(callbacks=callbacks, model=self.model, logger=self.logger)
 
-        for evaltmp in self.evaltmps: 
+        for evaltmp in self.evaltmps:
             evaltmp.set_callback_list(self.callback_list)
-            evaltmp.set_dataloaders(train_loader=self.train_loader,   
-                                    val_loader=self.val_loader, 
+            evaltmp.set_dataloaders(train_loader=self.train_loader,
+                                    val_loader=self.val_loader,
                                     test_loader=self.test_loader
                                 )
 
-        # Start Training 
+
         set_same_seeds(self.traintmp_cfg['seed'])
 
         if self.val_loader is not None:
             self.fit(train_loader=self.train_loader, val_loader=self.val_loader)
         else:
             self.fit(train_loader=self.train_loader, val_loader=self.test_loader)
-        
+
         if self.val_loader is not None:
             metric_name = self.traintmp_cfg['best_epoch_metric']
             metric = [m for m in modelCheckPoint.metric_list if m.name == metric_name][0]
@@ -87,8 +87,8 @@ class EASEInterTrainTmp(BaseTrainTmp):
                 else:
                     self.logger.info({f"{key}_{metric}": metricws[metric] for metric in metricws})
             self._save_result_json(metrics)
-        
-        if self.traintmp_cfg['unsave_best_epoch_pth']: 
+
+        if self.traintmp_cfg['unsave_best_epoch_pth']:
             shutil.rmtree(f"{self.frame_cfg.temp_folder_path}/pths/")
 
     def get_optim(self, model):
@@ -106,7 +106,7 @@ class EASEInterTrainTmp(BaseTrainTmp):
         self.model.train()
         self.get_optim(self.model)
         self.callback_list.on_train_begin()
-        
+
         for epoch in range(self.traintmp_cfg['epoch_num']):
             self.callback_list.on_epoch_begin(epoch + 1)
             logs = defaultdict(lambda: np.full((len(train_loader),), np.nan, dtype=np.float32))
@@ -124,7 +124,7 @@ class EASEInterTrainTmp(BaseTrainTmp):
 
                 self.optimizer.zero_grad()
 
-                for k in loss_dict: 
+                for k in loss_dict:
                     logs[k][batch_id] = loss_dict[k].item() if loss_dict[k] is not None else np.nan
             for name in logs: logs[name] = float(np.nanmean(logs[name]))
 
@@ -140,12 +140,12 @@ class EASEInterTrainTmp(BaseTrainTmp):
             self.callback_list.on_epoch_end(epoch + 1, logs=logs)
             if self.model.share_callback_dict.get('stop_training', False):
                 break
-            
+
         self.callback_list.on_train_end()
 
         if hasattr(self.model, "export_dpo_updated_idcards"):
             self.model.export_dpo_updated_idcards()
-    
+
     @torch.no_grad()
     def evaluate(self, loader):
         self.model.eval()
@@ -174,7 +174,7 @@ class EASEInterTrainTmp(BaseTrainTmp):
 
         eval_result = {}
         eval_result['total'] = {}
-        for evaltmp in self.evaltmps: 
+        for evaltmp in self.evaltmps:
             eval_result['total'].update(
                 evaltmp.eval(
                 ignore_cd_metrics=self.traintmp_cfg['ignore_cd_metrics'],
@@ -203,11 +203,11 @@ class EASEInterTrainTmp(BaseTrainTmp):
 
         eval_result = {}
         eval_result['total'] = {}
-        
-        for evaltmp in self.evaltmps: 
+
+        for evaltmp in self.evaltmps:
             eval_result['total'].update(
                 evaltmp.eval(
-                ignore_cd_metrics=self.traintmp_cfg['ignore_cd_metrics'], 
+                ignore_cd_metrics=self.traintmp_cfg['ignore_cd_metrics'],
                 ignore_bc_metrics=self.traintmp_cfg['ignore_bc_metrics'],
                 **eval_data_dict
                 )
