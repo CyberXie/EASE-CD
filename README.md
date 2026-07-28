@@ -86,23 +86,21 @@ adaptive-neighbor policy, and entropy objectives.
 
 ```text
 EASE-CD/
-├── assets/
-│   └── model.png                         # Overall framework
-├── confs/
-│   └── exMatCons/assist-0910/ease.yaml  # Experiment configuration
 ├── EduCWO/
-│   ├── datatmp/
-│   │   └── ease_inter_datatmp.py         # Dataset loading
-│   ├── evaltmp/                          # Evaluation metrics
-│   ├── model/
-│   │   └── ease.py                       # EASE main model
-│   └── traintmp/
-│       └── ease_inter_traintmp.py        # Training and grouped evaluation
+│   ├── model/                            # Model implementations
+│   │   └── ease.py                       # Main EASE-CD model
+│   ├── datatmp/                          # Dataset loading
+│   ├── traintmp/                         # Training and grouped evaluation
+│   └── evaltmp/                          # Evaluation metrics
+│
 ├── scripts/
+│   ├── data/                             # Dataset directory
 │   └── run.py                            # Training entry point
-├── utils/                                # Callbacks and utilities
+│
+├── confs/                                # Experiment configurations
+├── utils/                                # Helper functions and callbacks
 ├── requirements.txt
-└── README.md
+└── README.md                             # Project description and usage guide
 ```
 
 ## Dataset Preparation
