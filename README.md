@@ -103,29 +103,6 @@ EASE-CD/
 └── README.md                             # Project description and usage guide
 ```
 
-## Dataset Preparation
-
-Datasets and generated logs are not included in this repository. Place a
-processed dataset under:
-
-```text
-scripts/data/middata/<dataset>/
-├── <dataset>-train.inter.csv
-├── <dataset>-test.inter.csv
-├── <dataset>-Q.csv
-├── <dataset>-stu-idcard.csv
-└── <dataset>-exer-idcard.csv
-```
-
-Required fields:
-
-| File | Required fields |
-| --- | --- |
-| Train/test interactions | `stu_id:token`, `exer_id:token`, `label:float` |
-| Q-matrix | `exer_id:token`, `cpt_seq:token_seq` |
-| Student ID cards | student ID, `stu_idcard`, `stu_report` |
-| Exercise ID cards | exercise ID, `exer_idcard`, `exer_report` |
-
 ## Installation
 
 ```bash
