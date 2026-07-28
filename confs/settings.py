@@ -2,7 +2,7 @@ from utils import IDUtil
 from utils import PathUtil
 import os
 
-ID = IDUtil.get_random_id_bytime()  # Run ID
+ID = IDUtil.get_random_id_bytime()
 
 WORK_DIR = os.getcwd()
 
@@ -19,3 +19,4 @@ PathUtil.auto_create_folder_path(
 DISABLE_TQDM_BAR = False
 LOG_WITHOUT_DATE = False
 TQDM_NCOLS = 100
+
