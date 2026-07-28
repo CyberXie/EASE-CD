@@ -7,7 +7,6 @@ from .baseLogger import BaseLogger
 from .callback import Callback
 
 
-
 class Metric(object):
     def __init__(self, name, type_):
         assert type_ in ['max', 'min']
