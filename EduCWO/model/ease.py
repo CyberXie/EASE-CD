@@ -1,9 +1,9 @@
-"""
-EASE-CD: Evidence-Adaptive Semantic Enhancement for Cognitive Diagnosis.
 
-The model combines semantic ID cards, adaptive evidence retrieval,
-reinforcement learning, graph reasoning, and LLM-assisted diagnosis.
-"""
+
+
+
+
+
 
 import torch
 import torch.nn as nn
@@ -156,7 +156,7 @@ class EASE(BaseModel):
         chunk_size = max(1, int(chunk_size))
         temperature = max(float(temperature), 1e-4)
 
-        # Normalize diagnostic representations for cosine similarity.
+
         anchor_diag = F.normalize(anchor_diag, p=2, dim=-1)
         candidate_diag = F.normalize(candidate_diag, p=2, dim=-1)
 
@@ -172,18 +172,18 @@ class EASE(BaseModel):
         for start in range(0, num_anchor, chunk_size):
             end = min(start + chunk_size, num_anchor)
 
-            # Diagnosis-aware similarity: whether two nodes are close in the
-            # concept-level diagnosis space.
+
+
             diag_sim = torch.matmul(anchor_diag[start:end], candidate_diag.t())
             diag_sim = self._minmax_normalize_score(diag_sim)
 
             if use_semantic:
-                # Semantic similarity from LLM ID cards.
+
                 sem_sim = torch.matmul(anchor_sem[start:end], candidate_sem.t())
                 sem_sim = self._minmax_normalize_score(sem_sim)
 
-                # Semantic-Diagnostic Edge Importance.
-                # This is the candidate-edge score used to initialize edge logits.
+
+
                 score = semantic_weight * sem_sim + diagnostic_weight * diag_sim
             else:
                 score = diag_sim
@@ -194,11 +194,11 @@ class EASE(BaseModel):
 
             values, indices = torch.topk(score, k=real_topk, dim=1)
 
-            # Convert edge-importance scores to edge logits.
+
             probs = torch.softmax(values / temperature, dim=1)
             logits = torch.log(probs.clamp_min(1e-8))
 
-            # Pack and pad to fixed topk.
+
             batch_size = end - start
             idx_cpu = (indices + int(global_offset)).long().cpu()
             logits_cpu = logits.float().cpu()
@@ -208,8 +208,8 @@ class EASE(BaseModel):
             logits_tensor[start:end, :real_topk] = logits_cpu
             mask_tensor[start:end, :real_topk] = valid_mask
 
-            # If topk is larger than available valid candidates, pad with the
-            # first valid candidate. Mask remains False for padded positions.
+
+
             if real_topk < topk:
                 pad_id = idx_cpu[:, :1].repeat(1, topk - real_topk)
                 idx_tensor[start:end, real_topk:] = pad_id
@@ -254,9 +254,9 @@ class EASE(BaseModel):
 
         device = self.stu_emb.device
 
-        # ---------------------------------------------------------
-        # 1. Build concept-level diagnosis representations.
-        # ---------------------------------------------------------
+
+
+
         stu_emb_tmp = self.stu_emb.detach()
         exer_emb_tmp = self.exer_emb.detach()
         cpt_emb_tmp = self.cpt_emb.detach()
@@ -271,15 +271,15 @@ class EASE(BaseModel):
         exer_cpt_emb = cpt_emb_tmp.repeat(batch, 1).view(batch, self.n_cpt, -1)
         exer_diff = (exer_emb_expand * exer_cpt_emb).sum(dim=-1)
 
-        # ---------------------------------------------------------
-        # 2. Optional LLM semantic embeddings.
-        # ---------------------------------------------------------
+
+
+
         stu_sem = self.stu_idcard_buffer.detach().to(device)
         exer_sem = self.exer_idcard_buffer.detach().to(device)
 
-        # ---------------------------------------------------------
-        # 3. Student-anchor candidates: student -> similar students.
-        # ---------------------------------------------------------
+
+
+
         stu_idx, stu_logits, stu_mask = self._chunked_topk_edge_importance(
             anchor_diag=stu_state,
             candidate_diag=stu_state,
@@ -294,10 +294,10 @@ class EASE(BaseModel):
             chunk_size=chunk_size,
         )
 
-        # ---------------------------------------------------------
-        # 4. Exercise-anchor candidates: exercise -> similar exercises.
-        #    Exercise ids are shifted by self.n_user in the global graph.
-        # ---------------------------------------------------------
+
+
+
+
         exer_idx, exer_logits, exer_mask = self._chunked_topk_edge_importance(
             anchor_diag=exer_diff,
             candidate_diag=exer_diff,
@@ -317,8 +317,8 @@ class EASE(BaseModel):
         self.register_buffer("adaptive_exer_neighbor_idx", exer_idx)
         self.register_buffer("adaptive_exer_neighbor_mask", exer_mask)
 
-        # Keep them as parameters so your existing soft / reinforce aggregation
-        # path can still optimize them during training if needed.
+
+
         self.adaptive_stu_neighbor_logits = nn.Parameter(stu_logits)
         self.adaptive_exer_neighbor_logits = nn.Parameter(exer_logits)
 
@@ -447,36 +447,146 @@ class EASE(BaseModel):
         self.adaptive_neighbor_mode = "reinforce"
         self.adaptive_neighbor_max_hops = int(self._cfg_get("adaptive_neighbor_max_hops", 4))
         self.summary_neighbor_max_hops = int(self._cfg_get("summary_neighbor_max_hops", 4))
-        self.adaptive_neighbor_topk = int(self._cfg_get("…15759 tokens truncated…
-                # Convert observed label into signed evidence.
+        self.adaptive_neighbor_topk = int(self._cfg_get("adaptive_neighbor_topk", 32))
+        self.adaptive_neighbor_sample_k = int(self._cfg_get("adaptive_neighbor_sample_k", 16))
+        self.default_adaptive_neighbor_rl_weight = 0.1
+        self.adaptive_neighbor_rl_weight = self.default_adaptive_neighbor_rl_weight
+        self.adaptive_neighbor_reward_mode = str(self._cfg_get("adaptive_neighbor_reward_mode", "soft"))
+        self.adaptive_neighbor_reward_threshold = float(self._cfg_get("adaptive_neighbor_reward_threshold", 0.3))
+        self.adaptive_neighbor_twohop_decay = float(self._cfg_get("adaptive_neighbor_twohop_decay", 0.5))
+        self.default_adaptive_neighbor_entropy_weight = float(self._cfg_get("adaptive_neighbor_entropy_weight", 1e-4))
+        self.adaptive_neighbor_entropy_weight = self.default_adaptive_neighbor_entropy_weight
+
+        self.edge_importance_semantic_weight = 0.6
+        self.edge_importance_diagnostic_weight = 0.4
+        self.edge_importance_temperature = float(self._cfg_get("edge_importance_temperature", 0.2))
+        self.edge_importance_chunk_size = int(self._cfg_get("edge_importance_chunk_size", 512))
+        self.edge_evidence_scale = float(self._cfg_get("edge_evidence_scale", 0.2))
+        self.edge_evidence_min_count = int(self._cfg_get("edge_evidence_min_count", 1))
+        self.edge_summary_dim = 4
+        self.edge_summary_scale = float(self._cfg_get("edge_summary_scale", 1.0))
+        self.auc_rank_weight = float(self._cfg_get("auc_rank_weight", 0.005))
+        self.auc_rank_margin = float(self._cfg_get("auc_rank_margin", 0.0))
+        self.evidence_summary_order = "summary_then_reinforce"
+
+        self.adaptive_graph_neighbor_llm_topk = 5
+        self.adaptive_neighbor_inter_path = self._cfg_get(
+            "adaptive_neighbor_inter_path",
+            self._data_path(f"{self.cfg.dataset}-train.inter.csv")
+        )
+        self.adaptive_neighbor_inter_label = {}
+
+        self.traditional_weight = 0.7
+        self.llm_weight = 0.3
+        self._llm_fusion_check_logged = False
+
+        self._log_info(
+            "[Full Model] "
+            f"source_file={os.path.abspath(__file__)}, "
+            "structural_reasoning=True, "
+            "adaptive=True, "
+            "builder=global, "
+            f"mode={self.adaptive_neighbor_mode}, "
+            f…13654 tokens truncated…student s has
+        answered that exercise. Otherwise, the retrieved node is only generally
+        similar but provides weak or even noisy evidence for the current pair.
+
+        side="student":
+            anchor_ids  = target students s
+            context_ids = target exercises e
+            candidates = similar students s'
+            keep candidate s' only when (s', e) exists in the interaction map.
+
+        side="exercise":
+            anchor_ids  = target exercises e
+            context_ids = target students s
+            candidates = similar exercises e'
+            keep candidate e' only when (s, e') exists in the interaction map.
+
+        The historical label is converted to signed evidence:
+            correct   -> +1
+            incorrect -> -1
+        Then the neighbor embedding is weighted by both edge probability and
+        signed evidence. This gives the diagnosis model direct evidence about
+        whether similar students/exercises support a correct or incorrect answer.
+        """
+        if not hasattr(self, "_current_all_graph_node_emb"):
+            raise RuntimeError("Evidence-aware adaptive neighbor requires _current_all_graph_node_emb.")
+
+        all_node_emb = self._current_all_graph_node_emb.to(device)
+        label_map = getattr(self, "adaptive_neighbor_inter_label", {})
+
+
+        anchor_ids = anchor_ids.detach().view(-1).long()
+        context_ids = context_ids.detach().view(-1).long()
+
+        idx = neighbor_idx[anchor_ids].to(device)
+        logits = neighbor_logits[anchor_ids].to(device)
+        mask = neighbor_mask[anchor_ids].to(device)
+        logits = logits.masked_fill(~mask, -1e9)
+        prob = torch.softmax(logits, dim=1)
+
+        batch_size, topk = idx.size()
+        evidence_weight = torch.zeros(batch_size, topk, dtype=prob.dtype, device=device)
+
+
+
+        for b in range(batch_size):
+            anchor = int(anchor_ids[b].item())
+            context = int(context_ids[b].item())
+            if side == "student":
+                target_stu = anchor
+                target_exer = context
+            elif side == "exercise":
+                target_stu = context
+                target_exer = anchor
+            else:
+                raise ValueError(f"Unknown evidence side: {side}")
+
+            for k in range(topk):
+                global_nid = int(idx[b, k].item())
+
+                if global_nid < self.n_user:
+
+                    cand_stu = global_nid
+                    label = label_map.get((cand_stu, target_exer), None)
+                else:
+
+                    cand_exer = global_nid - self.n_user
+                    label = label_map.get((target_stu, cand_exer), None)
+
+                if label is None:
+                    continue
+
+
                 signed = 1.0 if float(label) >= 0.5 else -1.0
                 evidence_weight[b, k] = signed
 
-        # Keep only candidates with real pair-level evidence.
+
         valid = evidence_weight.abs() > 0
         valid_count = valid.sum(dim=1, keepdim=True)
 
-        # Combine global edge-importance probability and pair-level evidence.
-        # The sign is kept, so incorrect evidence can pull the representation in
-        # the opposite direction instead of being treated as positive support.
+
+
+
         signed_weight = prob * evidence_weight
 
-        # Normalize by absolute mass to avoid exploding scale when labels are mixed.
+
         denom = signed_weight.abs().sum(dim=1, keepdim=True).clamp_min(1e-8)
         normalized_weight = signed_weight / denom
 
         neighbor_emb = all_node_emb[idx]
         evidence_emb = (neighbor_emb * normalized_weight.unsqueeze(-1)).sum(dim=1)
 
-        # Fallback: if no candidate has pair-level evidence, return zero vector.
-        # This is safer than falling back to static global similarity, because the
-        # previous experiment shows static similarity introduces noise.
+
+
+
         no_evidence = valid_count.squeeze(1) < int(getattr(self, "edge_evidence_min_count", 1))
         if no_evidence.any():
             evidence_emb[no_evidence] = 0.0
 
-        # A small scale prevents the new evidence branch from overwhelming the
-        # original GNN/CD representation in early experiments.
+
+
         return float(getattr(self, "edge_evidence_scale", 0.2)) * evidence_emb
 
     def aggregate_adaptive_graph_neighbors(self, node_ids, neighbor_idx, neighbor_logits, neighbor_mask, device):
@@ -556,14 +666,14 @@ class EASE(BaseModel):
         emb_ct_lists, emb_ict_list = [], []
         for _ in range(self.model_cfg['n_gnn_layer']):
             if not dropout:
-                '''Fusion results form Semantic-correct GNN and Semantic-wrong GNN'''
+
                 agg_emb_ct = torch.sparse.mm(se_ct_adj, emb_lists[-1])
                 agg_emb_ict = torch.sparse.mm(se_ict_adj, emb_lists[-1])
 
                 agg_emb = agg_emb_ct + agg_emb_ict
                 emb_lists.append(agg_emb)
             else:
-                '''Semantic-correct GNN and Semantic-wrong GNN'''
+
                 agg_emb_ct = torch.sparse.mm(se_ct_adj, agg_emb_ct)
                 agg_emb_ict = torch.sparse.mm(se_ict_adj, agg_emb_ict)
 
@@ -605,22 +715,22 @@ class EASE(BaseModel):
 
     def graph_representations(self, dropout=False, Q_mat=None, vgae_kl=False):
         def _get_stu_exer_to_cpt(stu_emb, exer_emb, cpt_emb):
-            # Student ability
+
             batch, dim = stu_emb.size()
             stu_emb = stu_emb.view(batch, 1, dim).repeat(1, self.n_cpt, 1)
             stu_cpt_emb = cpt_emb.repeat(batch, 1).view(batch, self.n_cpt, -1)
             stu_state = (stu_emb * stu_cpt_emb).sum(dim=-1, keepdim=False)
-            # Exercise difficulty
+
             batch, dim = exer_emb.size()
             exer_emb = exer_emb.view(batch, 1, dim).repeat(1, self.n_cpt, 1)
             exer_cpt_emb = cpt_emb.repeat(batch, 1).view(batch, self.n_cpt, -1)
             exer_diff = (exer_emb * exer_cpt_emb).sum(dim=-1, keepdim=False)
             return stu_state, exer_diff
 
-        stu_emb_tmp, exer_emb_tmp, cpt_emb_tmp = self.stu_emb, self.exer_emb, self.cpt_emb  # initial emb
+        stu_emb_tmp, exer_emb_tmp, cpt_emb_tmp = self.stu_emb, self.exer_emb, self.cpt_emb
         stu_state, exer_diff = _get_stu_exer_to_cpt(stu_emb_tmp, exer_emb_tmp,
-                                                    cpt_emb_tmp)  # Initialization of knowledge integration
-        # Whether update GNN Graph Structure
+                                                    cpt_emb_tmp)
+
         if dropout:
             if self.model_cfg['dp_type'] == 'vgae':
                 se_ct_adj, se_ict_adj = self.se_ct_norm_graph, self.se_ict_norm_graph
@@ -628,13 +738,13 @@ class EASE(BaseModel):
                                                                      reduction='mean', dropout=True)
 
                 if vgae_kl:
-                    '''Graph Reconstructive-Contrastive Learning'''
+
                     se_ct_adj_new, se_ict_adj_new = self.vgae_genetare(stu_abit_all, exer_diff_all, Q_mat=Q_mat)
                     stu_abit_mix, exer_diff_mix = self.graph_emb_compute(se_ct_adj_new, se_ict_adj_new, stu_state,
                                                                          exer_diff, reduction='sum', dropout=False)
                     return stu_abit_all, exer_diff_all, stu_abit_mix, exer_diff_mix
                 else:
-                    '''Contrastive Learning View'''
+
                     with torch.no_grad():
                         se_ct_adj_new, se_ict_adj_new = self.vgae_genetare(stu_abit_all, exer_diff_all, Q_mat=Q_mat)
                     stu_abit_all_new, exer_diff_all_new = self.graph_emb_compute(se_ct_adj_new, se_ict_adj_new,
@@ -702,27 +812,27 @@ class EASE(BaseModel):
         output = self.prednet_final(input_x).sigmoid()
         return output
 
-    # def forward_test(self, stu_id, exer_id, Q_mat, **kwargs):
-    #     stu_abit, exer_diff = self.graph_representations()
-    #     # batch_s_emb, batch_e_emb = torch.sigmoid(self.prednet_stu(stu_abit[stu_id])), torch.sigmoid(self.prednet_exer(exer_diff[exer_id]))
-    #     ###
-    #     batch_stu_emb, batch_exer_emb = self.concat_idcard_after_gnn(
-    #         stu_abit[stu_id],
-    #         exer_diff[exer_id],
-    #         stu_id,
-    #         exer_id
-    #     )
-    #
-    #     batch_s_emb = torch.sigmoid(self.prednet_stu(batch_stu_emb))
-    #     batch_e_emb = torch.sigmoid(self.prednet_exer(batch_exer_emb))
-    #     ###
-    #     batch_e_disc = torch.sigmoid(self.exer_disc[exer_id])
-    #     e_Qmat = Q_mat[exer_id]
-    #     o = e_Qmat * (batch_s_emb - batch_e_emb) * batch_e_disc
-    #     input_x = self.drop_1(torch.tanh(self.prednet_1(o)))
-    #     input_x = self.drop_2(torch.tanh(self.prednet_2(input_x)))
-    #     output = self.prednet_final(input_x).sigmoid()
-    #     return output
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     def forward_test(self, stu_id, exer_id, Q_mat, **kwargs):
         stu_abit, exer_diff = self.graph_representations()
@@ -790,8 +900,8 @@ class EASE(BaseModel):
         self._adaptive_neighbor_log_probs = []
         bce_loss, reg_loss = torch.tensor(0), torch.tensor(0)
 
-        # y_pd = self(stu_abit[stu_id], exer_diff[exer_id], self.exer_disc[exer_id], Q_mat[exer_id])
-        ###
+
+
         batch_stu_emb, batch_exer_emb = self.concat_idcard_after_gnn(
             stu_abit[stu_id],
             exer_diff[exer_id],
@@ -806,7 +916,7 @@ class EASE(BaseModel):
             Q_mat[exer_id]
         )
         y_pd = self.apply_llm_diagnosis(stu_id, exer_id, traditional_y_pd)
-        ###
+
         bce_loss = F.binary_cross_entropy(
             input=y_pd.flatten(), target=kwargs['label']
         )
