@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
-# @Author : Xiangzhi Chen
-# @Github : kervias
+
+
+
 
 import logging
 import torch.nn as nn
@@ -13,7 +13,7 @@ from .callbacks.baseLogger import BaseLogger
 
 
 class CallbackList(object):
-    def __init__(self, callbacks: Sequence[Callback], model: nn.Module, 
+    def __init__(self, callbacks: Sequence[Callback], model: nn.Module,
                  add_logger: bool = True, logger: logging.Logger = None):
         """
 
@@ -43,7 +43,7 @@ class CallbackList(object):
         self.logger = logger
         for cb in self.callbacks:
             cb.set_logger(logger)
-    
+
     def _reg_model(self, model: nn.Module):
         self.model = model
         for cb in self.callbacks:
@@ -93,3 +93,4 @@ class CallbackList(object):
     def on_train_batch_end(self, batch, logs=None, **kwargs):
         for cb in self.callbacks:
             cb.on_train_batch_end(batch, logs, **kwargs)
+
