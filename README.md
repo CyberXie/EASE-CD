@@ -18,7 +18,9 @@ training interactions per student, making cold-start and low-interaction
 behavior directly observable.
 
 <p align="center">
-  <img src="assets/model-v2.pdf" alt="EASE-CD framework" width="95%">
+  <a href="assets/model-v2.pdf">
+    <img src="assets/model-v2.png" alt="EASE-CD framework" width="95%">
+  </a>
 </p>
 
 ## Key Features
