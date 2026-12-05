@@ -1,10 +1,15 @@
 # From Sparse Structures to Rich Semantics: Evidence-Adaptive Semantic Enhancement for Long-Tailed Cognitive Diagnosis
 
+[![AAAI 2027](https://img.shields.io/badge/AAAI-2027-A31F34.svg)](#overview)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
 [![PyTorch 1.12](https://img.shields.io/badge/PyTorch-1.12-ee4c2c.svg)](https://pytorch.org/)
 [![License](https://img.shields.io/badge/License-Not%20specified-lightgrey.svg)](#license)
 
 ## Overview
+
+Official implementation of **"From Sparse Structures to Rich Semantics:
+Evidence-Adaptive Semantic Enhancement for Long-Tailed Cognitive Diagnosis"**,
+accepted at **AAAI 2027**.
 
 EASE-CD is an evidence-adaptive cognitive diagnosis framework for long-tailed
 educational data. It combines graph-based structural reasoning with
