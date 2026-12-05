@@ -1,8 +1,9 @@
 dataset: "assist-0910"
+#dataset: "junyi"
 traintmp_cfg_dict:
   cls: "EASEInterTrainTmp"
   device: "cuda:0"
-  seed: 2024
+  seed: 2026
   epoch_num: 100
   batch_size: 1024
   eval_batch_size: 512
@@ -20,12 +21,12 @@ traintmp_cfg_dict:
     - doa_all
     - doa_train_val
     - doa_test
-  num_stop_rounds: 2
+  num_stop_rounds: 10
   early_stop_metrics:
     - - auc
       - max
   best_epoch_metric: "auc"
-  unsave_best_epoch_pth: true
+  unsave_best_epoch_pth: false
   # Print evaluation metrics to the console without creating result.json.
   save_result_json: false
 datatmp_cfg_dict:
@@ -34,6 +35,13 @@ datatmp_cfg_dict:
   seperator: ","
 
 model_cfg_dict:
+  case_study_all_sparse: true
+  case_study_min_interactions: 1
+  case_study_max_interactions: 3
+  case_study_student_ids: [421]
+  require_train_only_idcards: true
+  llm_keys_file: "confs/llm_keys.local.json"
+  llm_max_workers: 16
   cls: "EASE"
   param_init_type: "xavier_normal"
   emb_dim: 128

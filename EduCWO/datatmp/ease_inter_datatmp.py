@@ -1,4 +1,5 @@
 import os
+import hashlib
 import random
 
 import torch
@@ -55,13 +56,18 @@ class EASEInterDataTmp(BaseDataTmp):
                 inter_norm_adj_mat = inter_norm_adj_mat.dot(d_mat)
                 return inter_norm_adj_mat.tocsr()
         dataPath = f'{self.cfg.frame_cfg.data_folder_path}'
+        train_path = os.path.join(dataPath, f'{self.cfg.dataset}-train.inter.csv')
+        with open(train_path, 'rb') as source:
+            fingerprint = hashlib.sha256(source.read()).hexdigest()[:16]
+        cachePath = os.path.join(dataPath, 'graph_cache', fingerprint)
+        os.makedirs(cachePath, exist_ok=True)
         try:
-            se_adj_mat = sp.load_npz(dataPath + '/se_adj_mat.npz')
-            se_correct_adj_mat = sp.load_npz(dataPath + '/se_correct_adj_mat.npz')
-            se_incorrect_adj_mat = sp.load_npz(dataPath + '/se_incorrect_adj_mat.npz')
-            se_norm_adj_mat = sp.load_npz(dataPath + '/se_norm_adj_mat.npz')
-            se_correct_norm_adj_mat = sp.load_npz(dataPath + '/se_correct_norm_adj_mat.npz')
-            se_incorrect_norm_adj_mat = sp.load_npz(dataPath + '/se_incorrect_norm_adj_mat.npz')
+            se_adj_mat = sp.load_npz(cachePath + '/se_adj_mat.npz')
+            se_correct_adj_mat = sp.load_npz(cachePath + '/se_correct_adj_mat.npz')
+            se_incorrect_adj_mat = sp.load_npz(cachePath + '/se_incorrect_adj_mat.npz')
+            se_norm_adj_mat = sp.load_npz(cachePath + '/se_norm_adj_mat.npz')
+            se_correct_norm_adj_mat = sp.load_npz(cachePath + '/se_correct_norm_adj_mat.npz')
+            se_incorrect_norm_adj_mat = sp.load_npz(cachePath + '/se_incorrect_norm_adj_mat.npz')
             print("successfully loaded...")
         except:
             import time
@@ -85,9 +91,9 @@ class EASEInterDataTmp(BaseDataTmp):
             se_mat = sp.csr_matrix((np.ones(len(se_data['exer_id'])), (se_data['stu_id'], se_data['exer_id'])), shape=(stu_count, exer_count))
             se_correct_mat = sp.csr_matrix((np.ones(len(se_correct_data['exer_id'])), (se_correct_data['stu_id'], se_correct_data['exer_id'])), shape=(stu_count, exer_count))
             se_incorrect_mat = sp.csr_matrix((np.ones(len(se_incorrect_data['exer_id'])), (se_incorrect_data['stu_id'], se_incorrect_data['exer_id'])), shape=(stu_count, exer_count))
-            sp.save_npz(dataPath + '/se_mat.npz', se_mat)
-            sp.save_npz(dataPath + '/se_correct_mat.npz', se_correct_mat)
-            sp.save_npz(dataPath + '/se_incorrect_mat.npz', se_incorrect_mat)
+            sp.save_npz(cachePath + '/se_mat.npz', se_mat)
+            sp.save_npz(cachePath + '/se_correct_mat.npz', se_correct_mat)
+            sp.save_npz(cachePath + '/se_incorrect_mat.npz', se_incorrect_mat)
 
             def built_neighbor_adj_mat(inter_mat):
                 tmp_inter_mat = inter_mat.tolil()
@@ -99,16 +105,16 @@ class EASEInterDataTmp(BaseDataTmp):
             se_adj_mat = built_neighbor_adj_mat(se_mat)
             se_correct_adj_mat = built_neighbor_adj_mat(se_correct_mat)
             se_incorrect_adj_mat = built_neighbor_adj_mat(se_incorrect_mat)
-            sp.save_npz(dataPath + '/se_adj_mat.npz', se_adj_mat)
-            sp.save_npz(dataPath + '/se_correct_adj_mat.npz', se_correct_adj_mat)
-            sp.save_npz(dataPath + '/se_incorrect_adj_mat.npz', se_incorrect_adj_mat)
+            sp.save_npz(cachePath + '/se_adj_mat.npz', se_adj_mat)
+            sp.save_npz(cachePath + '/se_correct_adj_mat.npz', se_correct_adj_mat)
+            sp.save_npz(cachePath + '/se_incorrect_adj_mat.npz', se_incorrect_adj_mat)
 
             se_norm_adj_mat = built_norm_adj_mat(se_adj_mat, add_virtual_node_num)
             se_correct_norm_adj_mat = built_norm_adj_mat(se_correct_adj_mat, add_virtual_node_num)
             se_incorrect_norm_adj_mat = built_norm_adj_mat(se_incorrect_adj_mat, add_virtual_node_num)
-            sp.save_npz(dataPath + '/se_norm_adj_mat.npz', se_norm_adj_mat)
-            sp.save_npz(dataPath + '/se_correct_norm_adj_mat.npz', se_correct_norm_adj_mat)
-            sp.save_npz(dataPath + '/se_incorrect_norm_adj_mat.npz', se_incorrect_norm_adj_mat)
+            sp.save_npz(cachePath + '/se_norm_adj_mat.npz', se_norm_adj_mat)
+            sp.save_npz(cachePath + '/se_correct_norm_adj_mat.npz', se_correct_norm_adj_mat)
+            sp.save_npz(cachePath + '/se_incorrect_norm_adj_mat.npz', se_incorrect_norm_adj_mat)
             e = time.time()
             print(f"costing {e - s}s, completed matrix buliting between stu and exer...")
         if add_loop or add_virtual_node_num:

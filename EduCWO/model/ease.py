@@ -11,6 +11,9 @@ import pandas as pd
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from .basemodel import BaseModel
 from .common_utils import PosLinear
+from .case_selection import select_sparse_students
+from utils.resource_meter import get_meter
+from .llm_config import load_llm_config
 import ast
 from zhipuai import ZhipuAI
 
@@ -424,7 +427,15 @@ class EASE(BaseModel):
 
     def _setup_full_model(self):
         """Enable every component used by the complete EASE-CD model."""
+        self.ablation_mode = str(self._cfg_get('ablation_mode', 'full'))
+        if self.ablation_mode not in ('full', 'idcard_only', 'graph_only'):
+            raise ValueError('ablation_mode must be full, idcard_only or graph_only')
+        self.enable_idcards = self.ablation_mode != 'graph_only'
+        self.enable_evidence_retrieval = self.ablation_mode == 'full'
+        self.enable_llm_diagnosis = self.enable_evidence_retrieval
         self.adaptive_neighbor_mode = "reinforce"
+        # Keep the retrieval/sampling path unchanged when testing policy updates.
+        self.enable_retrieval_update = bool(self._cfg_get('enable_retrieval_update', True))
         self.adaptive_neighbor_max_hops = int(self._cfg_get("adaptive_neighbor_max_hops", 4))
         self.summary_neighbor_max_hops = int(self._cfg_get("summary_neighbor_max_hops", 4))
         self.adaptive_neighbor_topk = int(self._cfg_get("adaptive_neighbor_topk", 32))
@@ -459,13 +470,17 @@ class EASE(BaseModel):
         self.traditional_weight = 0.7
         self.llm_weight = 0.3
         self._llm_fusion_check_logged = False
+        if not self.enable_evidence_retrieval:
+            self.adaptive_neighbor_mode = 'disabled'
+            self.adaptive_neighbor_rl_weight = 0.0
+            self.adaptive_neighbor_entropy_weight = 0.0
 
         self._log_info(
-            "[Full Model] "
+            f"[Model mode={self.ablation_mode}] "
             f"source_file={os.path.abspath(__file__)}, "
             "structural_reasoning=True, "
-            "adaptive=True, "
-            "builder=global, "
+            f"adaptive={self.enable_evidence_retrieval}, "
+            f"builder={'global' if self.enable_evidence_retrieval else 'disabled'}, "
             f"mode={self.adaptive_neighbor_mode}, "
             f"topk={self.adaptive_neighbor_topk}, "
             f"sample_k={self.adaptive_neighbor_sample_k}, "
@@ -476,22 +491,26 @@ class EASE(BaseModel):
             f"max_hops={self.adaptive_neighbor_max_hops}, "
             f"summary_max_hops={self.summary_neighbor_max_hops}, "
             f"entropy_weight={self.adaptive_neighbor_entropy_weight}, "
-            "llm=True, "
+            f"llm={self.enable_llm_diagnosis}, "
             "llm_mode=hybrid, "
-            "llm_neighbor=True, "
-            "idcard_concat=True, "
-            "stu_idcard=True, "
-            "exer_idcard=True, "
+            f"llm_neighbor={self.enable_evidence_retrieval}, "
+            f"idcard_concat={self.enable_idcards}, "
+            f"stu_idcard={self.enable_idcards}, "
+            f"exer_idcard={self.enable_idcards}, "
             f"edge_sem_w={self.edge_importance_semantic_weight}, "
             f"edge_diag_w={self.edge_importance_diagnostic_weight}, "
             "evidence_aware=False, "
-            "evidence_summary=True, "
+            f"evidence_summary={self.enable_evidence_retrieval}, "
             f"summary_order={self.evidence_summary_order}, "
             f"evidence_scale={self.edge_evidence_scale}, "
             f"summary_scale={self.edge_summary_scale}, "
             f"auc_rank_weight={self.auc_rank_weight}, "
             f"auc_rank_margin={self.auc_rank_margin}"
         )
+        if not self.enable_evidence_retrieval:
+            self.adaptive_neighbor_rl_weight = 0.0
+            self.adaptive_neighbor_entropy_weight = 0.0
+            self._log_info(f'[Ablation] interaction GNN retained, own_idcards={self.enable_idcards}; retrieval, evidence summaries, refinement policy/entropy and online LLM fusion disabled.')
 
     def _init_llm_stats(self):
         self.llm_cache_hit_count = 0
@@ -571,22 +590,56 @@ class EASE(BaseModel):
 
 
         self.stu_neighbor_topk = 0
+        self.case_study_student_ids = set(self._cfg_get('case_study_student_ids', []))
+        if self._cfg_get('case_study_all_sparse', False):
+            self.case_study_student_ids = select_sparse_students(
+                self.adaptive_neighbor_inter_path,
+                self._data_path(f'{self.cfg.dataset}-test.inter.csv'),
+                int(self._cfg_get('case_study_min_interactions', 1)),
+                int(self._cfg_get('case_study_max_interactions', 3)))
+        self._log_info(f'[Case Study] preselected {len(self.case_study_student_ids)} students; all selected test interactions will be exported')
+
+        self.require_train_only_idcards = self.enable_idcards and bool(self._cfg_get('require_train_only_idcards', False))
+        if self.require_train_only_idcards:
+            manifest_path = self._data_path(f'{self.cfg.dataset}-trainonly-manifest.json')
+            if not os.path.exists(manifest_path):
+                raise ValueError('Run python scripts/rebuild_train_idcards.py first: verified training-only ID cards are required')
+            with open(manifest_path, encoding='utf-8') as source:
+                provenance = json.load(source)
+            with open(self.adaptive_neighbor_inter_path, 'rb') as source:
+                current_train_sha = hashlib.sha256(source.read()).hexdigest()
+            if provenance.get('train_sha256') != current_train_sha or provenance.get('answers_source') != 'train_only':
+                raise ValueError('Training-only ID cards are stale; rebuild for the current training split')
+            for side in ('stu', 'exer'):
+                card_path = self._data_path(f'{self.cfg.dataset}-{side}-idcard-trainonly.csv')
+                with open(card_path, 'rb') as source:
+                    card_sha = hashlib.sha256(source.read()).hexdigest()
+                if card_sha != provenance['artifacts'][side]['sha256']:
+                    raise ValueError('Training-only ID card hash mismatch; rebuild artifacts')
 
 
-        raw_api_keys = str(
-            self._cfg_get("zhipu_api_keys", None)
-            or os.getenv("ZHIPUAI_API_KEYS", "")
-            or os.getenv("ZHIPUAI_API_KEY", "")
-        )
-        api_keys = [k.strip() for k in re.split(r"[,;\s]+", raw_api_keys) if k.strip()]
+        from pathlib import Path
+        api_keys, configured_workers = [], 0
+        if self.enable_llm_diagnosis:
+            project_root = Path(__file__).resolve().parents[2]
+            private_path = Path(self._cfg_get("llm_keys_file", "confs/llm_keys.local.json"))
+            if not private_path.is_absolute():
+                private_path = project_root / private_path
+            api_keys, configured_workers = load_llm_config(
+                private_path,
+                fallback_keys=self._cfg_get("zhipu_api_keys", None),
+                fallback_workers=int(self._cfg_get("llm_max_workers", 16)),
+            )
         self.zhipu_api_keys = api_keys
         self.zhipu_clients = [ZhipuAI(api_key=key) for key in api_keys]
         self.zhipu_client = self.zhipu_clients[0] if self.zhipu_clients else None
 
 
-        self.llm_max_workers = 8
-        self.llm_save_every = int(self._cfg_get("llm_save_every", 5000))
+        self.llm_max_workers = configured_workers
+        self.llm_save_every = int(self._cfg_get("llm_save_every", 100))
         self.llm_cache_key_mode = str(self._cfg_get("llm_cache_key_mode", "prompt_hash"))
+        get_meter().add_metadata(llm_max_workers=self.llm_max_workers, api_key_count=len(api_keys),
+                                 llm_enabled=self.enable_llm_diagnosis, initial_diagnosis_cache_entries=0)
 
         if self.zhipu_clients:
             self._log_info(
@@ -597,85 +650,107 @@ class EASE(BaseModel):
                 f"save_every={self.llm_save_every}, "
                 "online calls will be used for cache misses."
             )
-        else:
+        elif self.enable_llm_diagnosis:
             self.zhipu_client = None
             raise RuntimeError(
                 "LLM diagnosis is enabled, but no API key is set. "
-                "Please export ZHIPUAI_API_KEYS or ZHIPUAI_API_KEY before running EASE-CD."
+                "Fill api_keys in confs/llm_keys.local.json, or export ZHIPUAI_API_KEYS / ZHIPUAI_API_KEY."
             )
 
         stu_pred_input_dim = self.n_cpt
         exer_pred_input_dim = self.n_cpt
 
 
-        self.stu_idcard_path = self._cfg_get(
-            "stu_idcard_path",
-            self._data_path(f"{self.cfg.dataset}-stu-idcard.csv")
-        )
-        self.stu_idcard = self.load_idcard(
-            file_path=self.stu_idcard_path,
-            id_col='stu_id',
-            emb_col='stu_idcard',
-            num_nodes=self.n_user
-        )
-        self.stu_idcard_dim = self.stu_idcard.shape[1]
-        self.register_buffer('stu_idcard_buffer', self.stu_idcard)
-        self.stu_idcard_proj = nn.Linear(self.stu_idcard_dim, self.n_cpt)
-        stu_pred_input_dim += self.n_cpt
+        if self.enable_idcards:
+            self.stu_idcard_path = self._cfg_get(
+                "stu_idcard_path",
+                self._data_path(f"{self.cfg.dataset}-stu-idcard.csv")
+            )
+            if self.require_train_only_idcards:
+                self.stu_idcard_path = self._data_path(f'{self.cfg.dataset}-stu-idcard-trainonly.csv')
+            self.stu_idcard = self.load_idcard(
+                file_path=self.stu_idcard_path,
+                id_col='stu_id',
+                emb_col='stu_idcard',
+                num_nodes=self.n_user
+            )
+            self.stu_idcard_dim = self.stu_idcard.shape[1]
+            self.register_buffer('stu_idcard_buffer', self.stu_idcard)
+            self.stu_idcard_proj = nn.Linear(self.stu_idcard_dim, self.n_cpt)
+            stu_pred_input_dim += self.n_cpt
 
 
-        self.exer_idcard_path = self._cfg_get(
-            "exer_idcard_path",
-            self._data_path(f"{self.cfg.dataset}-exer-idcard.csv")
-        )
-        self.exer_idcard = self.load_idcard(
-            file_path=self.exer_idcard_path,
-            id_col='exer_id',
-            emb_col='exer_idcard',
-            num_nodes=self.n_exer
-        )
-        self.exer_idcard_dim = self.exer_idcard.shape[1]
-        self.register_buffer('exer_idcard_buffer', self.exer_idcard)
-        self.exer_idcard_proj = nn.Linear(self.exer_idcard_dim, self.n_cpt)
-        exer_pred_input_dim += self.n_cpt
+            self.exer_idcard_path = self._cfg_get(
+                "exer_idcard_path",
+                self._data_path(f"{self.cfg.dataset}-exer-idcard.csv")
+            )
+            if self.require_train_only_idcards:
+                self.exer_idcard_path = self._data_path(f'{self.cfg.dataset}-exer-idcard-trainonly.csv')
+            self.exer_idcard = self.load_idcard(
+                file_path=self.exer_idcard_path,
+                id_col='exer_id',
+                emb_col='exer_idcard',
+                num_nodes=self.n_exer
+            )
+            self.exer_idcard_dim = self.exer_idcard.shape[1]
+            self.register_buffer('exer_idcard_buffer', self.exer_idcard)
+            self.exer_idcard_proj = nn.Linear(self.exer_idcard_dim, self.n_cpt)
+            exer_pred_input_dim += self.n_cpt
 
-        self.adaptive_stu_neighbor_proj = nn.Linear(self.edge_summary_dim, self.n_cpt)
-        self.adaptive_exer_neighbor_proj = nn.Linear(self.edge_summary_dim, self.n_cpt)
-        stu_pred_input_dim += self.n_cpt
-        exer_pred_input_dim += self.n_cpt
+        if self.enable_evidence_retrieval:
+            self.adaptive_stu_neighbor_proj = nn.Linear(self.edge_summary_dim, self.n_cpt)
+            self.adaptive_exer_neighbor_proj = nn.Linear(self.edge_summary_dim, self.n_cpt)
+            stu_pred_input_dim += self.n_cpt
+            exer_pred_input_dim += self.n_cpt
         self._log_info(
             "[Full Model Check] "
             f"stu_input_dim={stu_pred_input_dim}, "
             f"exer_input_dim={exer_pred_input_dim}, "
-            "idcard_loaded=True, idcard_concat=True"
+            f"idcard_loaded={self.enable_idcards}, idcard_concat={self.enable_idcards}"
         )
 
         self.prednet_stu = PosLinear(stu_pred_input_dim, self.n_cpt)
         self.prednet_exer = PosLinear(exer_pred_input_dim, self.n_cpt)
 
 
-        self.stu_report_list = self.load_idcard_report(
-            file_path=self.stu_idcard_path,
-            id_col="stu_id",
-            report_col="stu_report",
-            num_nodes=self.n_user
-        )
+        if self.enable_llm_diagnosis:
+            self.stu_report_list = self.load_idcard_report(
+                file_path=self.stu_idcard_path,
+                id_col="stu_id",
+                report_col="stu_report",
+                num_nodes=self.n_user
+            )
 
-        self.exer_report_list = self.load_idcard_report(
-            file_path=self.exer_idcard_path,
-            id_col="exer_id",
-            report_col="exer_report",
-            num_nodes=self.n_exer
-        )
+            self.exer_report_list = self.load_idcard_report(
+                file_path=self.exer_idcard_path,
+                id_col="exer_id",
+                report_col="exer_report",
+                num_nodes=self.n_exer
+            )
 
-        self.llm_diag_cache = {}
-        configured_llm_cache_path = self._cfg_get(
-            "llm_cache_path",
-            self._data_path("llm_diag_cache.json")
-        )
-        self.llm_cache_path = configured_llm_cache_path
-        self.load_llm_diag_cache()
-        atexit.register(self.flush_llm_diag_cache)
+            self.llm_diag_cache = {}
+            configured_llm_cache_path = self._cfg_get(
+                "llm_cache_path",
+                self._data_path("llm_diag_cache.json")
+            )
+            # Separate cached diagnoses when the training evidence changes.
+            with open(self.adaptive_neighbor_inter_path, 'rb') as source:
+                train_fingerprint = hashlib.sha256(source.read()).hexdigest()[:16]
+            cache_stem, cache_ext = os.path.splitext(configured_llm_cache_path)
+            profile_hash = hashlib.sha256()
+            for card_path in (self.stu_idcard_path, self.exer_idcard_path):
+                with open(card_path, 'rb') as source:
+                    profile_hash.update(source.read())
+            self.llm_cache_path = f'{cache_stem}_{train_fingerprint}_{profile_hash.hexdigest()[:16]}_no_target_v2{cache_ext}'
+            benchmark_tag = os.getenv('CD_LLM_CACHE_TAG', '')
+            if benchmark_tag:
+                if not re.fullmatch(r'[A-Za-z0-9_-]+', benchmark_tag):
+                    raise ValueError('CD_LLM_CACHE_TAG may contain only letters, digits, underscore and hyphen')
+                stem, ext = os.path.splitext(self.llm_cache_path)
+                self.llm_cache_path = f'{stem}_{benchmark_tag}{ext}'
+            if self.enable_llm_diagnosis:
+                self.load_llm_diag_cache()
+                atexit.register(self.flush_llm_diag_cache)
 
 
         self.prednet_1 = PosLinear(self.n_cpt, self.model_cfg['dnn_units'][0])
@@ -688,10 +763,17 @@ class EASE(BaseModel):
         self.se_norm_graph= se_norm_graph_info['se_norm_graph'].to(self.device)
         self.se_ct_norm_graph = se_norm_graph_info['se_correct_norm_graph'].to(self.device)
         self.se_ict_norm_graph = se_norm_graph_info['se_incorrect_norm_graph'].to(self.device)
-        self.build_full_graph_adaptive_neighbors()
-        self.adaptive_neighbor_inter_label = self.load_inter_label_map(
-            self.adaptive_neighbor_inter_path
-        )
+        if self.enable_evidence_retrieval:
+            self.build_full_graph_adaptive_neighbors()
+            if not self.enable_retrieval_update:
+                self.adaptive_stu_neighbor_logits.requires_grad_(False)
+                self.adaptive_exer_neighbor_logits.requires_grad_(False)
+                self.adaptive_neighbor_rl_weight = 0.0
+                self.adaptive_neighbor_entropy_weight = 0.0
+                self._log_info('[Ablation] retrieval updates disabled: initial candidates and logits frozen; sampling, ID cards, evidence summaries and LLM diagnosis retained.')
+            self.adaptive_neighbor_inter_label = self.load_inter_label_map(
+                self.adaptive_neighbor_inter_path
+            )
 
         def get_upper_lower(se_norm_graph):
             ind_row, ind_col = se_norm_graph._indices()
@@ -938,6 +1020,12 @@ class EASE(BaseModel):
             self._log_warning(f"[Prob Neighbor] failed to load interaction evidence: {e}")
         return label_map
 
+    @staticmethod
+    def _evidence_label(label_map, pair, target_pair):
+        # A candidate may be the target node through a one/two-hop path.
+        # Never expose the answer currently being predicted as evidence.
+        return None if pair == target_pair else label_map.get(pair)
+
     def _format_label_for_llm(self, value):
         if value is None:
             return "unknown"
@@ -973,7 +1061,7 @@ class EASE(BaseModel):
             if weight <= 0:
                 continue
             n_id = int(n_id)
-            answer = self._format_label_for_llm(label_map.get((n_id, exer_id)))
+            answer = self._format_label_for_llm(self._evidence_label(label_map, (n_id, exer_id), (stu_id, exer_id)))
             report = self._short_text(self.stu_report_list[n_id] if 0 <= n_id < len(self.stu_report_list) else "")
             stu_items.append(
                 f"- student={n_id}, edge_prob={float(weight):.4f}, "
@@ -991,7 +1079,7 @@ class EASE(BaseModel):
             if weight <= 0:
                 continue
             n_id = int(n_id)
-            answer = self._format_label_for_llm(label_map.get((stu_id, n_id)))
+            answer = self._format_label_for_llm(self._evidence_label(label_map, (stu_id, n_id), (stu_id, exer_id)))
             report = self._short_text(self.exer_report_list[n_id] if 0 <= n_id < len(self.exer_report_list) else "")
             exer_items.append(
                 f"- exercise={n_id}, edge_prob={float(weight):.4f}, "
@@ -1018,14 +1106,14 @@ class EASE(BaseModel):
         def describe_global_node(global_id, edge_weight):
             global_id = int(global_id)
             if global_id < self.n_user:
-                answer = self._format_label_for_llm(label_map.get((global_id, exer_id)))
+                answer = self._format_label_for_llm(self._evidence_label(label_map, (global_id, exer_id), (stu_id, exer_id)))
                 report = self._short_text(self.stu_report_list[global_id] if 0 <= global_id < len(self.stu_report_list) else "")
                 return (
                     f"student={global_id}, edge_weight={edge_weight:.4f}, "
                     f"history_on_target_exercise_{exer_id}={answer}, student_summary={report}"
                 )
             local_exer_id = global_id - self.n_user
-            answer = self._format_label_for_llm(label_map.get((stu_id, local_exer_id)))
+            answer = self._format_label_for_llm(self._evidence_label(label_map, (stu_id, local_exer_id), (stu_id, exer_id)))
             report = self._short_text(self.exer_report_list[local_exer_id] if 0 <= local_exer_id < len(self.exer_report_list) else "")
             return (
                 f"exercise={local_exer_id}, edge_weight={edge_weight:.4f}, "
@@ -1064,7 +1152,7 @@ class EASE(BaseModel):
         return int(stu_id), int(exer_id), "train_llm"
 
     def _llm_cache_namespace(self):
-        return "train_llm"
+        return "train_llm_no_target_v2"
 
     def _llm_cache_key_with_prompt(self, stu_id, exer_id, prompt):
         cache_namespace = self._llm_cache_namespace()
@@ -1084,7 +1172,7 @@ class EASE(BaseModel):
         base_key = self._llm_base_cache_key(stu_id, exer_id)
         if base_key is not None:
             keys.append(base_key)
-        keys.append((int(stu_id), int(exer_id)))
+        # Do not accept legacy pair-only entries with unverifiable evidence.
         return keys
 
     def _legacy_llm_cache_key(self, stu_id, exer_id):
@@ -1123,6 +1211,7 @@ class EASE(BaseModel):
                     continue
 
             self._log_info(f"[LLM Cache] loaded {len(self.llm_diag_cache)} cached items from: {self.llm_cache_path}")
+            get_meter().add_metadata(initial_diagnosis_cache_entries=len(self.llm_diag_cache), llm_max_workers=self.llm_max_workers)
         except Exception as e:
             self._log_warning(f"[LLM Cache] load failed: {e}")
             self.llm_diag_cache = {}
@@ -1260,6 +1349,8 @@ Output exactly one JSON object with these three keys:
         try:
             self._inc_llm_stat("llm_online_call_count")
             self._report_llm_stats()
+            request_started = time.perf_counter()
+            request_recorded = False
             response = client.chat.completions.create(
                 model="glm-4-flash",
                 messages=[
@@ -1274,9 +1365,21 @@ Output exactly one JSON object with these three keys:
                 ],
                 temperature=0.1
             )
+            get_meter().record_api(time.perf_counter()-request_started,
+                usage=getattr(response, 'usage', None), model='glm-4-flash')
+            request_recorded = True
 
             content = response.choices[0].message.content
             prob, conf = self._parse_llm_diagnosis_response(content, stu_id_int, exer_id_int)
+            if stu_id_int in self.case_study_student_ids:
+                from pathlib import Path
+                trace_path = self._case_trace_path(cache_key)
+                trace_path.parent.mkdir(parents=True, exist_ok=True)
+                temporary = trace_path.with_suffix('.tmp')
+                temporary.write_text(json.dumps(dict(student_id=stu_id_int, exercise_id=exer_id_int,
+                    prompt=prompt, response=content or '', probability=prob, confidence=conf,
+                    model='glm-4-flash', cache_key=list(cache_key)), ensure_ascii=False, indent=2), encoding='utf-8')
+                temporary.replace(trace_path)
             with self.llm_lock:
                 self.llm_diag_cache[cache_key] = (prob, conf)
                 self.llm_pending_cache_writes += 1
@@ -1286,6 +1389,9 @@ Output exactly one JSON object with these three keys:
             return prob, conf
 
         except Exception as e:
+            if 'request_started' in locals() and not request_recorded:
+                get_meter().record_api(time.perf_counter()-request_started, success=False,
+                    model='glm-4-flash', status_code=getattr(e, 'status_code', None))
             self._inc_llm_stat("llm_error_count")
             self._log_error(f"[LLM Error] stu_id={stu_id_int}, exer_id={exer_id_int}, error={e}")
             return 0.5, 0.0
@@ -1311,6 +1417,17 @@ Output exactly one JSON object with these three keys:
 
         return self._online_llm_diagnosis(stu_id_int, exer_id_int, prompt, cache_key, save_cache=True)
 
+    def _case_trace_path(self, cache_key):
+        from pathlib import Path
+        token = hashlib.sha256(json.dumps(list(cache_key)).encode()).hexdigest()
+        return Path(self.llm_cache_path + '.traces') / (token + '.json')
+
+    def _case_cache_usable(self, key, student_id):
+        if not getattr(self, 'case_study_capture', False) or student_id not in self.case_study_student_ids:
+            return True
+        # Selected test cases need the original request/response, not reconstructed evidence.
+        return self._case_trace_path(key).exists()
+
     def call_llm_diagnosis_batch(self, stu_id_list, exer_id_list):
         """
         Batch LLM diagnosis with cache-first lookup and multi-key parallel API
@@ -1326,7 +1443,7 @@ Output exactly one JSON object with these three keys:
             for lookup_key in self._llm_cache_lookup_keys(stu_id_int, exer_id_int):
                 with self.llm_lock:
                     cached = self.llm_diag_cache.get(lookup_key)
-                if cached is not None:
+                if cached is not None and self._case_cache_usable(lookup_key, stu_id_int):
                     self._inc_llm_stat("llm_cache_hit_count")
                     results[i] = cached
                     hit = True
@@ -1337,20 +1454,33 @@ Output exactly one JSON object with these three keys:
             stu_id_int, exer_id_int, prompt, cache_key = self._build_llm_prompt_and_key(stu_id_int, exer_id_int)
             with self.llm_lock:
                 cached = self.llm_diag_cache.get(cache_key)
-            if cached is not None:
+            if cached is not None and self._case_cache_usable(cache_key, stu_id_int):
                 self._inc_llm_stat("llm_cache_hit_count")
                 results[i] = cached
             else:
                 misses.append((i, stu_id_int, exer_id_int, prompt, cache_key))
 
         if misses:
+            api_wait_timer = get_meter().begin('llm_batch_wait')
             workers = max(1, min(int(getattr(self, "llm_max_workers", 1)), len(misses)))
             batch_start_time = time.time()
+            self._log_info(f"[LLM Batch Start] samples={len(results)}, cached={len(results)-len(misses)}, online_needed={len(misses)}, workers={workers}")
+            completed = 0
+
+            def report_progress():
+                elapsed = max(time.time() - batch_start_time, 1e-8)
+                remaining = (len(misses) - completed) * elapsed / max(completed, 1)
+                self._log_info(f"[LLM Batch Progress] completed={completed}/{len(misses)}, seconds={elapsed:.1f}, estimated_remaining_seconds={remaining:.1f}")
+                self.maybe_save_llm_diag_cache(force=False)
+
             if workers == 1:
                 for i, stu_id_int, exer_id_int, prompt, cache_key in misses:
                     results[i] = self._online_llm_diagnosis(
                         stu_id_int, exer_id_int, prompt, cache_key, save_cache=False
                     )
+                    completed += 1
+                    if completed % 25 == 0 or completed == len(misses):
+                        report_progress()
             else:
                 with ThreadPoolExecutor(max_workers=workers) as executor:
                     future_to_index = {
@@ -1372,6 +1502,9 @@ Output exactly one JSON object with these three keys:
                             self._inc_llm_stat("llm_error_count")
                             self._log_error(f"[LLM Batch Error] index={i}, error={e}")
                             results[i] = (0.5, 0.0)
+                        completed += 1
+                        if completed % 25 == 0 or completed == len(misses):
+                            report_progress()
             elapsed = max(time.time() - batch_start_time, 1e-8)
             self._log_info(
                 "[LLM Batch] "
@@ -1379,6 +1512,7 @@ Output exactly one JSON object with these three keys:
                 f"seconds={elapsed:.2f}, qps={len(misses) / elapsed:.2f}"
             )
             self.maybe_save_llm_diag_cache(force=False)
+            get_meter().end(api_wait_timer)
 
         self._report_llm_stats(force=False)
         return results
@@ -1393,6 +1527,9 @@ Output exactly one JSON object with these three keys:
         reward, and gradients still flow through the EASE branch via
         ``traditional_output``.
         """
+        if not self.enable_llm_diagnosis:
+            self.case_study_batch_records = []
+            return traditional_output
         stu_id_list = stu_id.detach().cpu().view(-1)
         exer_id_list = exer_id.detach().cpu().view(-1)
         llm_results = self.call_llm_diagnosis_batch(stu_id_list, exer_id_list)
@@ -1413,6 +1550,26 @@ Output exactly one JSON object with these three keys:
         llm_sharpness = torch.abs(llm_probs - 0.5) * 2.0
         alpha = self.llm_weight * llm_confs * llm_sharpness
         fused_output = (1 - alpha) * traditional_output + alpha * llm_probs
+
+        self.case_study_batch_records = []
+        if getattr(self, 'case_study_capture', False):
+            selected = self.case_study_student_ids
+            for i, (s, e) in enumerate(zip(stu_id_list.tolist(), exer_id_list.tolist())):
+                if s not in selected:
+                    continue
+                _, _, _, key = self._build_llm_prompt_and_key(s, e)
+                path = self._case_trace_path(key)
+                if not path.exists():
+                    raise RuntimeError('Case study requires a successful traced LLM response; no reconstructed evidence exported')
+                with path.open(encoding='utf-8') as source:
+                    trace = json.load(source)
+                if abs(trace['probability'] - float(llm_probs[i].item())) > 1e-6:
+                    raise RuntimeError('Case trace does not match the probability actually used')
+                self.case_study_batch_records.append(dict(student_id=s, exercise_id=e,
+                    base_probability=float(traditional_output.reshape(-1)[i].item()),
+                    llm_probability=float(llm_probs[i].item()), llm_confidence=float(llm_confs[i].item()),
+                    alpha=float(alpha[i].item()), fused_probability=float(fused_output.reshape(-1)[i].item()),
+                    trace=trace))
 
         if not self._llm_fusion_check_logged:
             alpha_mean = float(alpha.detach().mean().item())
@@ -1436,6 +1593,12 @@ Output exactly one JSON object with these three keys:
         return fused_output
 
     def concat_idcard_after_gnn(self, stu_gnn_emb, exer_gnn_emb, stu_id, exer_id):
+        if not self.enable_idcards:
+            return stu_gnn_emb, exer_gnn_emb
+        if not self.enable_evidence_retrieval:
+            stu_card = self.stu_idcard_proj(self.stu_idcard_buffer[stu_id].to(stu_gnn_emb.device))
+            exer_card = self.exer_idcard_proj(self.exer_idcard_buffer[exer_id].to(exer_gnn_emb.device))
+            return torch.cat((stu_gnn_emb, stu_card), dim=-1), torch.cat((exer_gnn_emb, exer_card), dim=-1)
         stu_parts = [stu_gnn_emb]
         exer_parts = [exer_gnn_emb]
 
@@ -1566,12 +1729,12 @@ Output exactly one JSON object with these three keys:
 
 
                     cand_stu = global_nid
-                    label = label_map.get((cand_stu, target_exer), None)
+                    label = self._evidence_label(label_map, (cand_stu, target_exer), (target_stu, target_exer))
                 else:
 
 
                     cand_exer = global_nid - self.n_user
-                    label = label_map.get((target_stu, cand_exer), None)
+                    label = self._evidence_label(label_map, (target_stu, cand_exer), (target_stu, target_exer))
 
                 if label is None:
                     continue
@@ -1788,11 +1951,11 @@ Output exactly one JSON object with these three keys:
                 if global_nid < self.n_user:
 
                     cand_stu = global_nid
-                    label = label_map.get((cand_stu, target_exer), None)
+                    label = self._evidence_label(label_map, (cand_stu, target_exer), (target_stu, target_exer))
                 else:
 
                     cand_exer = global_nid - self.n_user
-                    label = label_map.get((target_stu, cand_exer), None)
+                    label = self._evidence_label(label_map, (target_stu, cand_exer), (target_stu, target_exer))
 
                 if label is None:
                     continue
@@ -1853,6 +2016,8 @@ Output exactly one JSON object with these three keys:
         return (neighbor_emb * prob.unsqueeze(-1)).sum(dim=1)
 
     def cal_adaptive_neighbor_policy_loss(self, y_pd, label):
+        if not self.enable_retrieval_update:
+            return y_pd.new_tensor(0.0), y_pd.new_tensor(0.0)
         if not (
                 hasattr(self, "_adaptive_neighbor_log_probs")
                 and self._adaptive_neighbor_log_probs
@@ -2134,6 +2299,12 @@ Output exactly one JSON object with these three keys:
         )
         auc_rank_loss = self.cal_auc_rank_loss(y_pd=y_pd.flatten(), label=kwargs['label'])
         weighted_auc_rank_loss = self.auc_rank_weight * auc_rank_loss
+        if not self.enable_evidence_retrieval:
+            loss = bce_loss + weighted_auc_rank_loss
+            loss_dict = {'bce_loss': bce_loss}
+            if self.auc_rank_weight > 0:
+                loss_dict.update(auc_rank_loss=auc_rank_loss, weighted_auc_rank_loss=weighted_auc_rank_loss)
+            return loss, loss_dict
         adaptive_entropy = self.cal_adaptive_neighbor_entropy(stu_id, exer_id)
         adaptive_entropy_loss = self.adaptive_neighbor_entropy_weight * adaptive_entropy
         adaptive_policy_loss, adaptive_reward = self.cal_adaptive_neighbor_policy_loss(

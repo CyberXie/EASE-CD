@@ -10,3 +10,7 @@ scripts/data/
 *.pth
 *.npz
 llm_diag_cache*.json
+
+# Local API credentials
+/confs/llm_keys.local.json
+*.before_llm_config.bak

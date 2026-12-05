@@ -1,0 +1,119 @@
+[
+  {
+    "student_id": 421,
+    "exercise_id": 4678,
+    "base_probability": 0.4495534896850586,
+    "llm_probability": 0.20000000298023224,
+    "llm_confidence": 0.5,
+    "alpha": 0.09000000357627869,
+    "fused_probability": 0.42709365487098694,
+    "trace": {
+      "student_id": 421,
+      "exercise_id": 4678,
+      "prompt": "\nYou are an educational cognitive diagnosis expert.\n\nTask:\nEstimate whether the target student will answer the target exercise correctly.\nUse the student profile, exercise profile, and neighbor evidence below.\nDo not repeat the input profiles. Do not output examples. Do not output markdown.\n\nTarget student id: 421\nTarget exercise id: 4678\n\nStudent profile:\n{\"student_id\": 421, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n\nExercise profile:\n{\"anonymous_concept_ids\": [73], \"exercise_id\": 4678, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n\nNeighbor evidence:\n## Adaptive heterogeneous graph neighbor ID-card evidence\nThese nodes are selected from the 1-hop/2-hop candidate set of se_norm_graph. Their edge probabilities are updated by the main diagnosis task. The student_summary and exercise_summary fields come from ID-card reports.\n### Neighbors retrieved from the target student anchor\n- student=1234, edge_weight=0.0360, history_on_target_exercise_4678=unknown, student_summary={\"student_id\": 1234, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=1210, edge_weight=0.0349, history_on_target_exercise_4678=unknown, student_summary={\"student_id\": 1210, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=140, edge_weight=0.0337, history_on_target_exercise_4678=unknown, student_summary={\"student_id\": 140, \"training_accuracy\": 0.0, \"training_attempts\": 3, \"training_correct\": 0.0}\n- student=474, edge_weight=0.0331, history_on_target_exercise_4678=unknown, student_summary={\"student_id\": 474, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=1488, edge_weight=0.0328, history_on_target_exercise_4678=unknown, student_summary={\"student_id\": 1488, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n### Neighbors retrieved from the target exercise anchor\n- exercise=1463, edge_weight=0.0365, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [77], \"exercise_id\": 1463, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=4024, edge_weight=0.0350, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [7, 43], \"exercise_id\": 4024, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=4966, edge_weight=0.0340, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [7], \"exercise_id\": 4966, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=4569, edge_weight=0.0338, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [73], \"exercise_id\": 4569, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=1089, edge_weight=0.0336, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [77], \"exercise_id\": 1089, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n\nDecision rules:\n- correct_probability must be a real number between 0.0 and 1.0.\n- Use fine-grained probabilities instead of only fixed buckets such as 0.05, 0.15, or 0.75.\n- Avoid exactly 0.50 unless the evidence is truly balanced or insufficient.\n- confidence must be between 0 and 1.\n- Choose a low probability if the evidence suggests the student is unlikely to answer correctly.\n- Choose a high probability if the evidence suggests the student is likely to answer correctly.\n- If neighbor evidence conflicts with profiles, lower confidence.\n\nOutput exactly one JSON object with these three keys:\n{\n  \"correct_probability\": 0.75,\n  \"confidence\": 0.8,\n  \"reason\": \"short evidence-based explanation\"\n}\n",
+      "response": "```json\n{\n  \"correct_probability\": 0.2,\n  \"confidence\": 0.5,\n  \"reason\": \"Low training accuracy and no history on the target exercise, with similar neighbors also having low accuracy\"\n}\n```",
+      "probability": 0.2,
+      "confidence": 0.5,
+      "model": "glm-4-flash",
+      "cache_key": [
+        421,
+        4678,
+        "train_llm_no_target_v2_872bf06b13a2a5bd"
+      ]
+    },
+    "label": 0,
+    "training_interactions": 1,
+    "threshold": 0.5368587374687195,
+    "base_squared_error": 0.20209834008801408,
+    "fused_squared_error": 0.1824089900310577,
+    "squared_error_reduction": 0.01968935005695638,
+    "base_correct": true,
+    "fused_correct": true,
+    "training_history": [
+      {
+        "stu_id:token": "421",
+        "exer_id:token": "2804",
+        "label:float": "0",
+        "cpt_seq": "47"
+      }
+    ]
+  },
+  {
+    "student_id": 421,
+    "exercise_id": 5082,
+    "base_probability": 0.4592761993408203,
+    "llm_probability": 0.20000000298023224,
+    "llm_confidence": 0.5,
+    "alpha": 0.09000000357627869,
+    "fused_probability": 0.43594133853912354,
+    "trace": {
+      "student_id": 421,
+      "exercise_id": 5082,
+      "prompt": "\nYou are an educational cognitive diagnosis expert.\n\nTask:\nEstimate whether the target student will answer the target exercise correctly.\nUse the student profile, exercise profile, and neighbor evidence below.\nDo not repeat the input profiles. Do not output examples. Do not output markdown.\n\nTarget student id: 421\nTarget exercise id: 5082\n\nStudent profile:\n{\"student_id\": 421, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n\nExercise profile:\n{\"anonymous_concept_ids\": [67], \"exercise_id\": 5082, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n\nNeighbor evidence:\n## Adaptive heterogeneous graph neighbor ID-card evidence\nThese nodes are selected from the 1-hop/2-hop candidate set of se_norm_graph. Their edge probabilities are updated by the main diagnosis task. The student_summary and exercise_summary fields come from ID-card reports.\n### Neighbors retrieved from the target student anchor\n- student=1234, edge_weight=0.0360, history_on_target_exercise_5082=unknown, student_summary={\"student_id\": 1234, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=1210, edge_weight=0.0349, history_on_target_exercise_5082=unknown, student_summary={\"student_id\": 1210, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=140, edge_weight=0.0337, history_on_target_exercise_5082=unknown, student_summary={\"student_id\": 140, \"training_accuracy\": 0.0, \"training_attempts\": 3, \"training_correct\": 0.0}\n- student=474, edge_weight=0.0331, history_on_target_exercise_5082=unknown, student_summary={\"student_id\": 474, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=1488, edge_weight=0.0328, history_on_target_exercise_5082=unknown, student_summary={\"student_id\": 1488, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n### Neighbors retrieved from the target exercise anchor\n- exercise=5556, edge_weight=0.0402, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [87], \"exercise_id\": 5556, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=5809, edge_weight=0.0395, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [57], \"exercise_id\": 5809, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=5876, edge_weight=0.0359, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [8], \"exercise_id\": 5876, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=6282, edge_weight=0.0358, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [57, 102], \"exercise_id\": 6282, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=6003, edge_weight=0.0352, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [57], \"exercise_id\": 6003, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n\nDecision rules:\n- correct_probability must be a real number between 0.0 and 1.0.\n- Use fine-grained probabilities instead of only fixed buckets such as 0.05, 0.15, or 0.75.\n- Avoid exactly 0.50 unless the evidence is truly balanced or insufficient.\n- confidence must be between 0 and 1.\n- Choose a low probability if the evidence suggests the student is unlikely to answer correctly.\n- Choose a high probability if the evidence suggests the student is likely to answer correctly.\n- If neighbor evidence conflicts with profiles, lower confidence.\n\nOutput exactly one JSON object with these three keys:\n{\n  \"correct_probability\": 0.75,\n  \"confidence\": 0.8,\n  \"reason\": \"short evidence-based explanation\"\n}\n",
+      "response": "```json\n{\n  \"correct_probability\": 0.2,\n  \"confidence\": 0.5,\n  \"reason\": \"Low training accuracy and no history on the target exercise, with similar neighbors also having low accuracy\"\n}\n```",
+      "probability": 0.2,
+      "confidence": 0.5,
+      "model": "glm-4-flash",
+      "cache_key": [
+        421,
+        5082,
+        "train_llm_no_target_v2_4bc6053b48de349d"
+      ]
+    },
+    "label": 1,
+    "training_interactions": 1,
+    "threshold": 0.5368587374687195,
+    "base_squared_error": 0.2923822285993083,
+    "fused_squared_error": 0.31816217356903564,
+    "squared_error_reduction": -0.025779944969727353,
+    "base_correct": false,
+    "fused_correct": false,
+    "training_history": [
+      {
+        "stu_id:token": "421",
+        "exer_id:token": "2804",
+        "label:float": "0",
+        "cpt_seq": "47"
+      }
+    ]
+  },
+  {
+    "student_id": 421,
+    "exercise_id": 4634,
+    "base_probability": 0.45773839950561523,
+    "llm_probability": 0.20000000298023224,
+    "llm_confidence": 0.5,
+    "alpha": 0.09000000357627869,
+    "fused_probability": 0.4345419406890869,
+    "trace": {
+      "student_id": 421,
+      "exercise_id": 4634,
+      "prompt": "\nYou are an educational cognitive diagnosis expert.\n\nTask:\nEstimate whether the target student will answer the target exercise correctly.\nUse the student profile, exercise profile, and neighbor evidence below.\nDo not repeat the input profiles. Do not output examples. Do not output markdown.\n\nTarget student id: 421\nTarget exercise id: 4634\n\nStudent profile:\n{\"student_id\": 421, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n\nExercise profile:\n{\"anonymous_concept_ids\": [68], \"exercise_id\": 4634, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n\nNeighbor evidence:\n## Adaptive heterogeneous graph neighbor ID-card evidence\nThese nodes are selected from the 1-hop/2-hop candidate set of se_norm_graph. Their edge probabilities are updated by the main diagnosis task. The student_summary and exercise_summary fields come from ID-card reports.\n### Neighbors retrieved from the target student anchor\n- student=1234, edge_weight=0.0360, history_on_target_exercise_4634=unknown, student_summary={\"student_id\": 1234, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=1210, edge_weight=0.0349, history_on_target_exercise_4634=unknown, student_summary={\"student_id\": 1210, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=140, edge_weight=0.0337, history_on_target_exercise_4634=unknown, student_summary={\"student_id\": 140, \"training_accuracy\": 0.0, \"training_attempts\": 3, \"training_correct\": 0.0}\n- student=474, edge_weight=0.0331, history_on_target_exercise_4634=unknown, student_summary={\"student_id\": 474, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n- student=1488, edge_weight=0.0328, history_on_target_exercise_4634=unknown, student_summary={\"student_id\": 1488, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n### Neighbors retrieved from the target exercise anchor\n- exercise=4643, edge_weight=0.0373, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [104], \"exercise_id\": 4643, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=4624, edge_weight=0.0353, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [48], \"exercise_id\": 4624, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=667, edge_weight=0.0345, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [96], \"exercise_id\": 667, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=4650, edge_weight=0.0345, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [68], \"exercise_id\": 4650, \"training_accuracy\": null, \"training_attempts\": 0, \"training_correct\": 0}\n- exercise=4633, edge_weight=0.0338, target_student_421_history_on_this_exercise=unknown, exercise_summary={\"anonymous_concept_ids\": [68], \"exercise_id\": 4633, \"training_accuracy\": 0.0, \"training_attempts\": 1, \"training_correct\": 0.0}\n\nDecision rules:\n- correct_probability must be a real number between 0.0 and 1.0.\n- Use fine-grained probabilities instead of only fixed buckets such as 0.05, 0.15, or 0.75.\n- Avoid exactly 0.50 unless the evidence is truly balanced or insufficient.\n- confidence must be between 0 and 1.\n- Choose a low probability if the evidence suggests the student is unlikely to answer correctly.\n- Choose a high probability if the evidence suggests the student is likely to answer correctly.\n- If neighbor evidence conflicts with profiles, lower confidence.\n\nOutput exactly one JSON object with these three keys:\n{\n  \"correct_probability\": 0.75,\n  \"confidence\": 0.8,\n  \"reason\": \"short evidence-based explanation\"\n}\n",
+      "response": "```json\n{\n  \"correct_probability\": 0.2,\n  \"confidence\": 0.5,\n  \"reason\": \"Low training accuracy and no history on the target exercise, with similar neighbors also having low accuracy\"\n}\n```",
+      "probability": 0.2,
+      "confidence": 0.5,
+      "model": "glm-4-flash",
+      "cache_key": [
+        421,
+        4634,
+        "train_llm_no_target_v2_da4956838e8522fe"
+      ]
+    },
+    "label": 0,
+    "training_interactions": 1,
+    "threshold": 0.5368587374687195,
+    "base_squared_error": 0.20952444238196222,
+    "fused_squared_error": 0.18882669821783793,
+    "squared_error_reduction": 0.020697744164124288,
+    "base_correct": true,
+    "fused_correct": true,
+    "training_history": [
+      {
+        "stu_id:token": "421",
+        "exer_id:token": "2804",
+        "label:float": "0",
+        "cpt_seq": "47"
+      }
+    ]
+  }
+]

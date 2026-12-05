@@ -1,6 +1,7 @@
 import torch
 import logging
 import importlib
+from utils.resource_meter import get_meter
 from torch.utils.data import DataLoader
 
 from utils import UnifyConfig
@@ -50,6 +51,7 @@ class BaseTrainTmp(object):
         return optim
 
     def start(self):
+        setup_timer = get_meter().begin('model_and_loader_setup')
         self.logger.info(f"TrainTmp {self.__class__.__base__} Started!")
         self.build_loaders()
 
@@ -63,6 +65,9 @@ class BaseTrainTmp(object):
         self.model.build_model()
 
         self.model.to(self.model.device)
+        get_meter().end(setup_timer)
+        get_meter().add_metadata(parameters=sum(p.numel() for p in self.model.parameters()),
+                                 trainable_parameters=sum(p.numel() for p in self.model.parameters() if p.requires_grad))
 
     def build_loaders(self):
         if hasattr(self.datatmp, 'build_dataloaders'):
